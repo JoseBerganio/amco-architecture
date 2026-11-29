@@ -1,7 +1,7 @@
 # AMCO Sprint Plan: v0.6 to v1.0
 
-Status: in progress (Sprint 10 complete; Sprint 11a Steps 1 and 2 complete)
-Last updated: 2026-11-22
+Status: in progress (Sprint 10 and Sprint 11a complete; Sprint 11b next)
+Last updated: 2026-11-29
 Starting point: v0.5.0 (modular release, tagged)
 Target: v1.0.0
 
@@ -98,8 +98,7 @@ The 0.5.0 contract tests pin the CLI tree, the schema and the storage SQL to v0.
 |---|---|---|
 | 10a | `storage.schema`, `storage.backup` | stdlib only (rank 2, same as `storage.text`) |
 | 10b | `evaluation` | `ame`, `storage`, `working`, `config` (rank 9, above `ame` and `lifecycle`, same as `engine`; `cli` at 10 imports it) |
-| 11 | `summaries` | `models`, `working`, `config` |
-| 12 | `storage.vectors` | `storage.db`, `storage.memories` |
+| 11 | `summaries` | `working` only (rank 2); the model is passed in, never imported | 12 | `storage.vectors` | `storage.db`, `storage.memories` |
 | 12 | `semantic`, `retrieval` | `storage`, `models`, `ranking`, `config` (`ame` then ranks above `retrieval`) |
 | 14 | `screening` | stdlib only |
 | 14 | `storage.proposals` | `storage.db`, `storage.memories`, `storage.hygiene` |
@@ -260,8 +259,8 @@ Criteria 3 and 4 were closed by Sprint 10a. Criteria 1, 2, 5 and 6 were closed b
 
 | Part | Tasks |
 |---|---|
-| 11a | Everything except S11-09 and S11-10 (including S11-02a, S11-08a, S11-15, S11-16) |
-| 11b | S11-09, S11-10 (model-drafted summaries and `/summarize`) |
+| 11a | Done: S11-01 to S11-08, S11-08a, S11-11 to S11-21, S11-02a |
+| 11b | S11-09, S11-10 (model-drafted summaries and `/summarize`), then release v0.6.0 |
 
 ### Design decisions (settle first)
 
@@ -282,11 +281,14 @@ Criteria 3 and 4 were closed by Sprint 10a. Criteria 1, 2, 5 and 6 were closed b
 - **K7 Meaning of `source`.** `source` says who or what produced the memory: `user` (CLI `memory add`), `chat` (a chat slash command typed by the user), `summary` (drafted by the model, 11b). It is not the same as `kind`. Later sprints extend `VALID_SOURCES`.
 - **K8 Tier default.** `add_memory(memory_type=None)` resolves from the kind: `summary` and `record` become `long_term`, `fact` becomes `persistent`. An explicit type always wins. The `--type` CLI default changes from `persistent` to none (the CLI snapshot changes).
 - **K9 Migration 2 is idempotent**, like migration 1: it adds only the columns that are missing. A database stamped back to version 0 may already have them.
-- **K10 Regression gate method.** Adding `kind` to fixtures and `ltm` queries changes the fixture hash, so `compare` needs `--force` and the ship rule is "not judged". S11-20 is therefore judged by the flip list restricted to non-`ltm` query ids: zero flips allowed.
+- **K10 Regression gate method (superseded by K14 and K15).** First plan: judge by the flip list with `compare --force`, because adding `ltm` fixtures changes the hash.
 - **K11 Only facts move by rule.** `lifecycle.review` applies the archive and promote rules to `kind == 'fact'` only. Expiry and supersession cleanup still apply to every kind.
 - **K12 Summary category.** `/summary` saves with category `session`. The category is indexed by FTS5, so a category such as `summary` would make every query containing that word match every summary.
 - **K13 Summary size limit.** A summary may use at most half of the effective memory budget (`min(AMCO_MEMORY_TOKENS, usable context / 2)`). A larger memory is skipped by `select_within_budget` and would silently never be retrieved, so `/summary` refuses it at write time with a clear message.
 - **K14 Regression gate (refines K10).** The committed `benchmarks/fts-baseline-0.6.json` is the pre-Sprint-11 reference (it lives in the repo, unlike the local `pre-sprint-11` run). Step 5 adds a test that runs the new dataset and asserts zero flips, against that baseline, for every query id present in both and not tagged `ltm`. The same test is the automated form of S11-20.
+- **K15 Stable hash.** `canonical_json` leaves a new optional fixture field out while it holds its default, so the hash of a dataset that does not use the field, and its committed baseline, is unchanged.
+- **K16 Label date.** The day in a summary's prompt label comes from the period start. A multi-day period shows both ends.
+- **K17 One size rule.** `memory add --kind summary` and `/summary` both go through `check_summary` (and `/summarize` will in 11b).
 
 ### Tasks
 
@@ -310,24 +312,24 @@ Criteria 3 and 4 were closed by Sprint 10a. Criteria 1, 2, 5 and 6 were closed b
 - [x] S11-11 `/status` shows the session id.
 
 **Retrieval and prompt**
-- [ ] S11-12 `ame.format_memory`: facts keep the current format exactly. Summaries and records show kind and period, for example `- [Memory 7 | summary 2026-10-20 | notes] ...`. Use `.get("kind")`, because existing tests pass memory dicts without that key.
-- [ ] S11-13 `ContextReport`: add `selected_kinds` (default empty) at the end of the dataclass and print kinds for non-fact memories in `/why`.
-- [ ] S11-14 Check the history path end to end: a history cue lifts the long-term demotion (`usefulness(..., history=True)`), so summaries compete fairly. Do not change ranking in this sprint. Measure first.
+- [x] S11-12 `ame.format_memory`: facts keep the current format exactly. Summaries and records show kind and period, for example `- [Memory 7 | summary 2026-10-20 | notes] ...`. Use `.get("kind")`, because existing tests pass memory dicts without that key.
+- [x] S11-13 `ContextReport`: add `selected_kinds` (default empty) at the end of the dataclass and print kinds for non-fact memories in `/why`.
+- [x] S11-14 Check the history path end to end: a history cue lifts the long-term demotion (`usefulness(..., history=True)`), so summaries compete fairly. Do not change ranking in this sprint. Measure first.
 
 **Lifecycle rules (11b)**
 - [x] S11-15 `lifecycle.review`: restrict BOTH the archive and the promote rule to `kind == 'fact'` (K11), and write the movement table (K3) as the module docstring. (Moved to 11a.)
 - [x] S11-16 Tests that pin K11: no idle-time or use-count rule moves a summary or a record in either direction; expiry cleanup still applies to them. (Moved to 11a.)
 
 **CLI**
-- [ ] S11-17 `memory add --kind`, `memory list --kind`, `memory update --kind`, a `Kind` column in `list`, and kind, session and period lines in `inspect`. Add `KIND_HELP` to `cli/common.py`. The --type default on memory add becomes None (K8); the CLI snapshot diff must show that default change.
-- [ ] S11-18 Regenerate the CLI tree snapshot and read the diff.
+- [x] S11-17 `memory add --kind`, `memory list --kind`, `memory update --kind`, a `Kind` column in `list`, and kind, session and period lines in `inspect`. Add `KIND_HELP` to `cli/common.py`. The --type default on memory add becomes None (K8); the CLI snapshot diff must show that default change.
+- [x] S11-18 Regenerate the CLI tree snapshot and read the diff.
 
 **Evaluation**
-- [ ] S11-19 Add LTM fixtures: summaries with periods, history-cue queries, non-history queries that must not prefer summaries, tag `ltm`. Adding \ltm` queries changes the dataset hash, so Sprint 11 must save a newer baseline into `benchmarks/` in the same commit, or `test_eval_baseline.py` fails by design. Add `ltm` to `KNOWN_TAGS` first, and update the `47 queries` assertion in `tests/test_cli_eval.py`.` Adding a kind field to FixtureMemory changes the hash of the whole dataset, so the new baseline is needed even before the ltm queries are counted.
-- [ ] S11-20 Add the regression test from K14 and run it. Queries not tagged `ltm` must show zero flips against `benchmarks/fts-baseline-0.6.json`. Record the LTM numbers.
+- [x] S11-19 Add LTM fixtures: summaries with periods, history-cue queries, non-history queries that must not prefer summaries, tag `ltm`. Adding \ltm` queries changes the dataset hash, so Sprint 11 must save a newer baseline into `benchmarks/` in the same commit, or `test_eval_baseline.py` fails by design. Add `ltm` to `KNOWN_TAGS` first, and update the `47 queries` assertion in `tests/test_cli_eval.py`.` Adding a kind field to FixtureMemory changes the hash of the whole dataset, so the new baseline is needed even before the ltm queries are counted.
+- [x] S11-20 Add the regression test from K14 and run it. Queries not tagged `ltm` must show zero flips against `benchmarks/fts-baseline-0.6.json`. Record the LTM numbers.
 
 **Contracts**
-- [ ] S11-21 Regenerate `schema_fingerprint.json` and `storage_operations.json` (new columns, new INSERT and SELECT lists). Update the public-surface tests.
+- [x] S11-21 Regenerate `schema_fingerprint.json` and `storage_operations.json` (new columns, new INSERT and SELECT lists). Update the public-surface tests.
 
 ### Tests to add
 
@@ -347,6 +349,8 @@ Criteria 3 and 4 were closed by Sprint 10a. Criteria 1, 2, 5 and 6 were closed b
 4. Every row of the movement table is implemented and covered by a test.
 5. Older databases migrate through the Sprint 10 path with a backup.
 6. Eval results for non-LTM queries are identical to `pre-sprint-11`.
+
+Criteria 1, 2, 3, 5 and 6 were closed by Sprint 11a. Criterion 4 (every movement row implemented and tested) is complete when `/summarize` lands in 11b, because that row (WM to LTM through the model) is the only one still missing.
 
 **Demo:** run a chat, `/summary` something, `/exit`, start a new chat, ask "what did we decide last time about X?", then `/why`.
 
@@ -436,8 +440,8 @@ Criteria 3 and 4 were closed by Sprint 10a. Criteria 1, 2, 5 and 6 were closed b
 ### Tasks
 
 - [ ] S13-01 Branch from `main`. Run `amco eval run --save pre-sprint-13`.
-- [ ] S13-02 Failure analysis: run `eval run --verbose` and group the misses (vocabulary gap, weak relevance, ranking order, classifier skip, follow-up). Write the table in SPRINT.md. Known starting misses from the 10b review: para-06 and para-10 retrieve unrelated memories (noise, relevant to R3), \follow-05` (topic only in an assistant reply, S13-07), `chat-04` (classifier, S13-08). `multi-term` selected precision is 0.275 in the baseline, the first concrete evidence for the relative cutoff.`
-- [ ] S13-03 Grow the fixtures with every failure pattern found, including new `negative` and `followup` cases. Keep the `train` and `dev` split balanced.
+- [ ] S13-02 Failure analysis: run `eval run --verbose` and group the misses (vocabulary gap, weak relevance, ranking order, classifier skip, follow-up). Write the table in SPRINT.md. Known starting misses from the 10b review: para-06 and para-10 retrieve unrelated memories (noise, relevant to R3), \follow-05` (topic only in an assistant reply, S13-07), `chat-04` (classifier, S13-08). `multi-term` selected precision is 0.275 in the baseline, the first concrete evidence for the relative cutoff.` Also from Sprint 11a: a long summary scores below a short fact for the same word under BM25 (see `test_a_long_summary_scores_lower_than_a_short_fact_for_the_same_word`).
+- [ ] S13-03 Grow the fixtures with every failure pattern found, including new `negative` and `followup` cases. Keep the `train` and `dev` split balanced. Add `ltm` fixtures with long summaries (five to ten sentences), because the 11a fixture summaries are one or two sentences and may understate the length effect.
 - [ ] S13-04 Thread an optional `weights` through `RetrievalOptions` into `rank_memories`, so the harness can try weights without the environment.
 - [ ] S13-05 Add `amco eval tune` (or a documented script): a coarse grid over the four weights, scored on `train`, with the `dev` score reported beside it. Output the top few settings, never auto-apply.
 - [ ] S13-06 Evaluate a relative relevance cutoff (drop candidates below a fraction of the best match) and a depth sweep (`DEFAULT_DEPTH` and `DEEP_DEPTH`). Report recall against memory tokens.
@@ -835,3 +839,7 @@ Criteria 3 and 4 were closed by Sprint 10a. Criteria 1, 2, 5 and 6 were closed b
 | 2026-11-19 | K12 to K14 added; S11-08a added | FTS5 indexes the category; oversize memories are silently skipped; the regression gate must work with a changed fixture hash |
 | 2026-11-19 | Regression reference changed from the local `pre-sprint-11` run to the committed `benchmarks/fts-baseline-0.6.json` | A local run is not reproducible in CI; the committed baseline is |
 | 2026-11-22 | Sprint 11a Step 2 delivered: sessions, /summary, summaries.py, lifecycle guard | S11-06 to S11-08, S11-08a, S11-11, S11-15, S11-16 done; K11 to K14 in force |
+| 2026-11-23 | Sprint 11a Steps 3 to 5 delivered; 11a complete | S11-12 to S11-14, S11-17 to S11-21 done; the 11a regression gate holds (zero flips on the 47 original queries) |
+| 2026-11-23 | K15 (stable fixture hash) replaces the K10 plan | New optional fields no longer change the hash of an unchanged dataset, so the existing baseline stayed valid until the dataset changed |
+| 2026-11-23 | K16, K17 added; `summaries` layering row corrected to `working` only | Label date source; one size rule for every way a summary is saved |
+| 2026-11-23 | Long-summary fixtures added to S13-03 | The 11a fixtures use short summaries and may understate the BM25 length effect |
