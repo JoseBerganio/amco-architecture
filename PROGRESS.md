@@ -3,7 +3,7 @@
 Record of each sprint on the road from v0.5.0 to v1.0.0: what was added, changed, fixed and tested, and what comes next.
 
 Plan: `SPRINT.md` (local). Earlier history (Sprints 1 to 9, releases 0.1 to 0.5): `DEV_PROGRESS.md` (legacy, frozen, never edited again).
-Last updated: 2026-11-22
+Last updated: 2026-11-29
 
 ## How to use this file
 
@@ -19,8 +19,8 @@ Last updated: 2026-11-22
 |---------|--------|-------|--------|
 | 0.6 | 10a | Schema versioning, safe migrations, backup | Done |
 | 0.6 | 10b | Evaluation harness and FTS5 baseline | Done |
-| 0.6 | 11a | Real LTM: data model, chat commands, retrieval, CLI, LTM fixtures | In progress |
-| 0.6 | 11b | LTM lifecycle rules and model-drafted summaries | Not started |
+| 0.6 | 11a | Real LTM: data model, chat commands, retrieval, CLI, LTM fixtures | Done  |
+| 0.6 | 11b | LTM lifecycle checks and model-drafted summaries, then the v0.6.0 release | In Progress |
 | 0.7 | 12 (12a, 12b, 12c), 13 | Embeddings, hybrid retrieval, tuning | Not started |
 | 0.8 | 14, 15 | Capture inbox and screening | Not started |
 | 0.9 | 16, 17 | Conflicts and maintenance | Not started |
@@ -263,7 +263,7 @@ Sprint 11a (see below). First step: branch from `main`, save `amco eval run --sa
 - **Version:** 0.6 series (v0.6.0 is released after Sprint 11b)
 - **Sprint:** 11a (first half of Sprint 11; 11b is lifecycle rules and model-drafted summaries)
 - **Branch:** `sprint-11a-ltm-data-model`
-- **Status:** In progress
+- **Status:** Code complete. CI green on the branch. 
 - **Depends on:** Sprint 10b (merged)
 
 ### Goal
@@ -275,10 +275,10 @@ Turn Persistent and Long-Term memory from one type flag into two systems with di
 | Step | Tasks | Result | Status |
 |------|-------|--------|--------|
 | 1 | S11-01 to S11-05, S11-02a | Migration 2 and the storage API (`kind`, `source`, session, period) | Done |
-| 2 | S11-06 to S11-08, S11-08a, S11-11, S11-15, S11-16 | Sessions in Working Memory; `/remember` records the session; `/summary` with a size check; `/status`; lifecycle never moves summaries or records by rule | Done |
-| 3 | S11-12 to S11-14 | `format_memory`, `ContextReport`, history path check | Not started |
-| 4 | S11-17, S11-18 | CLI `--kind`, `Kind` column, `inspect` lines, `--type` default, CLI snapshot | Not started |
-| 5 | S11-19 to S11-21 | LTM fixtures, new baseline, regression gate, contracts, close-out | Not started |
+| 2 | S11-06 to S11-08, S11-08a, S11-11, S11-15, S11-16 | Sessions, `/summary` with a size check, lifecycle guard | Done |
+| 3 | S11-12 to S11-14 | Summary labels in the prompt, kinds in `/why`, ranking characterization | Done |
+| 4 | S11-17, S11-18 | CLI `--kind`, `Kind` column, `inspect` lines, `--type` default, CLI snapshot | Done |
+| 5 | S11-19 to S11-21 | LTM fixtures, new baseline, regression gate, contracts | Done |
 
 ### Added
 
@@ -298,6 +298,26 @@ Turn Persistent and Long-Term memory from one type flag into two systems with di
 - `/status` shows the session id; `/clear` announces the new session.
 - Movement-rules table (K3) as the `lifecycle.py` module docstring.
 
+**Step 3: summaries in the prompt and in `/why`**
+
+- `period_label()` in `summaries.py`: the kind and day(s) shown in a prompt line, for example `summary 2026-11-19`, or `summary 2026-11-19..2026-11-21` for a multi-day period.
+- `ContextReport.selected_kinds`, and a `Kinds:` line in `/why` when a summary or record was selected.
+- `tests/test_ame_kinds.py`.
+
+**Step 4: CLI**
+
+- `--kind/-k` on `memory add`, `memory list` and `memory update`; a `Kind` column in `list`; kind, session and period lines in `inspect`.
+- `list_memories(kind=...)` in storage; `ADD_TYPE_HELP`, `KIND_HELP` and `period_text()` in `cli/common.py`.
+- `tests/test_cli_kind.py`.
+
+**Step 5: evaluation**
+
+- `FixtureMemory.kind` and `period_age_days` (a one-day period, N days before the run date), and the `ltm` tag.
+- Seven new memories (two related facts, three summaries, two records) and eight `ltm` queries: five history questions that should retrieve a summary or record, two non-history questions where a fact must still win, and one history question about something never stored.
+- `benchmarks/fts-baseline-0.6-ltm.json`, the new baseline. `fts-baseline-0.6.json` stays as history.
+- `tests/test_eval_ltm_fixtures.py` and `tests/test_eval_ltm_regression.py`.
+
+
 ### Changed
 
 **Step 1**
@@ -316,6 +336,27 @@ Turn Persistent and Long-Term memory from one type flag into two systems with di
 - `RANKS` and the public-surface test gained `summaries` and `utc_stamp`.
 - No snapshot changed: no storage SQL, schema or Typer command changed.
 
+**Step 3**
+
+- `ame.format_memory`: summaries and records show kind and day. A fact's line is byte-identical to before, pinned by a literal-string test.
+- `ContextReport` gained a defaulted field at the end, so existing constructions keep working.
+- No snapshot changed.
+
+**Step 4**
+
+- `memory add --type` now defaults to none (K8): the tier follows the kind, and an explicit `--type` wins. Its help text says so.
+- `memory add --kind summary` applies the same size rule as `/summary` (K13).
+- `tests/test_cli.py` gained the wide-console fixture the other CLI tests use, so the extra column cannot wrap an assertion. No assertion changed.
+- `cli_structure.json` regenerated on purpose. The diff was read first: the `--kind` options, the `add --type` default and help, and the `update` help text only.
+- The storage snapshot did not change: the kind clause in `list_memories` is added only when a kind is given.
+
+**Step 5**
+
+- `default.json`: 30 to 37 memories and 47 to 55 queries; 17 of 55 are `dev` (about 31%). The description line says it is frozen at the end of Sprint 11a.
+- `canonical_json` leaves a new optional field out while it holds its default, so the hash of a dataset that does not use `kind` or periods, and therefore its committed baseline, is unchanged.
+- Query counts in `test_eval_runner.py` and `test_cli_eval.py`: 47 to 55.
+
+
 ### Fixed
 
 **Step 1**
@@ -326,6 +367,12 @@ Turn Persistent and Long-Term memory from one type flag into two systems with di
 **Step 2**
 
 - Found in design review, before any code: an idle persistent summary the user had promoted would have been archived again by `review`, undoing an explicit decision. Fixed by the K11 guard.
+
+**Steps 3 to 5**
+
+- Found in design review before code: `memory add --kind summary` could not produce a long-term summary by default, because the CLI always passed `persistent` explicitly. Fixed by the `--type` default change, with a test for that case.
+- Found in design review before code: the CLI could have bypassed the summary size rule that `/summary` enforces. Fixed, with a test.
+- Found in design review before code: giving `FixtureMemory` new fields would have changed the hash of the existing 47-query dataset and failed the freeze test for no real reason. Fixed by omitting new optional fields at their default.
 
 
 ### Tests
@@ -341,16 +388,49 @@ Passing test count at the end of Step 1: `<N>`.
 
 New: `tests/test_summaries.py` (limit arithmetic, whitespace collapsing, empty and oversize summaries), `tests/test_cli_chat_ltm.py` (session in `/status` and `/clear`, `/remember` source and session, `/summary` fields, usage message, size refusal, duplicate refusal, help).
 Extended: `tests/test_working.py` (session id and start time, `clear()` starts a new session, the start time is a valid memory period), `tests/test_lifecycle.py` (an idle persistent summary is never archived, a well-used long-term summary or record is never promoted, an expired summary is still flagged for deletion).
-Passing test count at the end of Step 2: `<N>`.
+
+**Step 3**
+
+New: `tests/test_ame_kinds.py` (fact line byte-for-byte, summary, record and multi-day lines, kinds in the report, no `Kinds:` line for facts, the label in the prompt, a limit-size summary still fits at default and small-context settings, a history question retrieves a summary from an earlier session, the history cue moves a long-term score by 0.03, a long summary scores below a short fact for the same word).
+Extended: `tests/test_summaries.py` (`period_label`), `tests/test_contract_imports.py`.
+
+**Step 4**
+
+New: `tests/test_cli_kind.py` (plain add is a persistent fact, summary defaults to long-term, explicit type wins, unknown kind rejected, oversize summary refused, oversize fact still allowed, list column and filter, update, inspect with and without session and period).
+Extended: `tests/test_ltm_storage.py` (kind filter), `tests/test_cli.py` (fixture), `tests/test_contract_cli.py` (docstring).
+
+**Step 5**
+
+New: `tests/test_eval_ltm_fixtures.py` (tag, parsing and defaults, bad kind and period, new fields left out of the hash while at their default, used fields change it, the builder stores kind, tier and a relative period), `tests/test_eval_ltm_regression.py` (zero status changes on every original query against the committed 0.6 baseline).
+
+
+### Results and findings
+
+Benchmark (dataset hash `85a778b38b8b`, k=5, FTS5 on, no `AMCO_*` settings, commit `659f208`), from `amco eval compare benchmarks/fts-baseline-0.6.json benchmarks/fts-baseline-0.6-ltm.json --force`:
+
+| Measure | 0.6 baseline (47 queries) | With LTM fixtures (55 queries) |
+|---|---|---|
+| Candidate hits | 27/38 (71.1%) | 34/45 (75.6%) |
+| Selected hits | 27/38 (71.1%) | 34/45 (75.6%) |
+| `ltm` queries needing attention | not applicable | 0 of 8 |
+| Status changes on the 47 original queries | not applicable | 0 |
+
+Findings:
+
+- **BM25 length normalization** puts a long summary below a short fact for the same matching word when both are in the same tier (recorded by a test). It did not show in the benchmark, but the fixture summaries are one or two sentences. Real session summaries can be longer, so the effect may be larger in use than the benchmark shows. Not changed here. Sprint 13 should add a long-summary fixture and decide.
+- **The history cue is a small lever.** Lifting the long-term demotion changes a score by 0.03 out of about 1. What mostly decides whether a summary is retrieved is word match.
+- **The prompt label** costs about 11 tokens that `summary_limit()` does not count. A summary of exactly the limit still fits at the default settings and at a 1,024-token context with 512 reserved. The margin disappears only below roughly 260 usable tokens.
+- **Known gap:** `/remember` and `memory add` for facts have no size check (S18-04).
 
 ### Acceptance Criteria
 
-- [ ] A summary can be saved to LTM from chat with its source session and period.
-- [ ] A later session asking a history question retrieves that summary, and `/why` shows its kind.
-- [ ] Persistent and LTM items are distinguishable in `list`, `inspect` and `/why`.
-- [ ] Older databases migrate through the Sprint 10 path with a backup.
-- [ ] Eval results for non-LTM queries show no flips against `pre-sprint-11`.
-- [ ] Tests pass without Ollama, and CI is green on all four combinations.
+- [x] A summary can be saved to LTM from chat with its source session and period.
+- [x] A later session asking a history question retrieves that summary, and `/why` shows its kind.
+- [x] Persistent and LTM items are distinguishable in `list`, `inspect` and `/why`.
+- [x] Older databases migrate through the Sprint 10 path with a backup.
+- [x] Eval results for non-LTM queries show no flips against `pre-sprint-11`.
+- [x] Tests pass without Ollama, and CI is green on all four combinations.
+
 
 ### Decisions made in this sprint
 
@@ -361,14 +441,20 @@ Passing test count at the end of Step 2: `<N>`.
 - The CLI `--type` default is still "persistent". It becomes none in Step 4 (K8), so until then `memory add` cannot create a long-term summary by default.
 - The Step 1 review raised three weaknesses. How each was resolved is recorded in Step 2 below.
 
-
 **Step 2**
 
 - K11: only facts move by rule. K12: `/summary` uses category `session`, because FTS5 indexes the category and a category like `summary` would make every query containing that word match every summary. K13: a summary may use at most half of the effective memory budget, because an oversize memory is skipped by the token budget and never truncated, so it would be saved and then silently never retrieved. K14: the regression gate for the changed fixture hash is built in Step 5.
 - Known gap, deferred to S18-04: `/remember` and `memory add` have no size check.
 - Nothing unexpected appeared in testing: all tests were green and the model behaved as expected.
 
+**Steps 3 to 5**
+
+- K15: the fixture hash stays stable until a dataset uses a new optional field. This replaces my earlier plan, which accepted a hash change as unavoidable.
+- K16: the date in a summary's prompt label comes from the period start (the session start).
+- K17: `memory add --kind summary` follows the same size rule as `/summary`.
+- No ranking change in this sprint. Summaries compete under the existing formula, measured and recorded above.
+- Labels are a reading of the code, not ground truth. The `ltm` queries were reviewed after the first verbose run: none needed attention.
 
 ### What's Next
 
-Steps 3 to 5 (see SPRINT.md): how summaries appear in the prompt and in `/why`, the CLI `--kind` options, and the LTM fixtures with a new baseline and the regression gate.
+Merge `sprint-11a-ltm-data-model` after CI is green on the merge commit. Then Sprint 11b (`sprint-11b-ltm-lifecycle-summaries`): `draft_summary()` and `/summarize` (S11-09, S11-10), then the v0.6.0 release using SPRINT.md section 9.
