@@ -1,6 +1,6 @@
 # AMCO Sprint Plan: v0.6 to v1.0
 
-Status: in progress (Sprints 10 and 11 complete; v0.6.0 release next)
+Status: in progress (v0.6.0 released; Sprint 12a next)
 Last updated: 2026-11-30
 Starting point: v0.5.0 (modular release, tagged)
 Target: v1.0.0
@@ -851,3 +851,4 @@ Criteria 1, 2, 3, 5 and 6 were closed by Sprint 11a. Criterion 4 was closed by S
 | 2026-11-23 | Long-summary fixtures added to S13-03 | The 11a fixtures use short summaries and may understate the BM25 length effect |
 | 2026-11-30 | Sprint 11b delivered; branch renamed `sprint-11b-model-drafted-summaries` | The lifecycle half of 11b moved into 11a, so the old name was wrong |
 | 2026-11-30 | K18 to K22 added | Draft confidence, approval flow, entry point, coverage reporting, known limit |
+| 2026-11-30 | v0.6.0 released | Release criteria met: baseline recorded, schema versioned, migrations safe, LTM works and its movement rules are tested |

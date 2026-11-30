@@ -21,7 +21,7 @@ Last updated: 2026-11-30
 | 0.6 | 10b | Evaluation harness and FTS5 baseline | Done |
 | 0.6 | 11a | Real LTM: data model, chat commands, retrieval, CLI, LTM fixtures | Done |
 | 0.6 | 11b | Model-drafted summaries (`/summarize`) | Done |
-| 0.6 | Release | v0.6.0 | Next |
+| 0.6 | Release | v0.6.0 | Done |
 | 0.7 | 12 (12a, 12b, 12c), 13 | Embeddings, hybrid retrieval, tuning | Not started |
 | 0.8 | 14, 15 | Capture inbox and screening | Not started |
 | 0.9 | 16, 17 | Conflicts and maintenance | Not started |
@@ -524,3 +524,19 @@ Manual quality check of `/summarize` with the real model (`qwen2.5:3b`), three c
 ### What's Next
 
 The v0.6.0 release (see below).
+
+
+---
+
+## Release 0.6.0
+
+Sprints 10a, 10b, 11a and 11b conclude the 0.6.0 release: measurable retrieval, safe database upgrades, and real Long-Term Memory.
+
+- Tagged `v0.6.0`. The version string is `0.6.0`. Rollback point: `v0.5.0`.
+- **Schema version 2.** The first open of an older database applies the upgrade and writes `<database>.bak-v<old version>` next to it. A build from before 0.6 refuses a version-2 database with a "newer AMCO" message. To go back, restore the backup.
+- **New settings:** `AMCO_EVAL_DIR` (where saved evaluation runs live).
+- **New commands:** `amco eval run | compare | list`; `memory add/list/update --kind`; chat `/summary` and `/summarize`.
+- **Behavior change:** `memory add --type` now defaults to none. The tier follows the kind: facts persistent, summaries and records long-term. A plain `memory add` is unchanged.
+- **Release benchmark** (`benchmarks/release-0.6.0.json`, 55 queries, k=5, FTS5): candidate hits `<fill>`, selected hits `<fill>`, 0 flips against `fts-baseline-0.6-ltm.json`.
+- **Release checklist:** all sprints merged and CI green on `main`; criteria met; eval saved and compared; upgrade tested on a copy of a real database; version bumped in both files; tag and release notes.
+- **Known limits carried into 0.7:** paraphrase queries all miss (words, not meaning); BM25 length effect on long summaries; drafted summaries cost 0.03 in ranking; `/remember` and fact `memory add` have no size check; overlapping `/summarize` calls.
