@@ -3,7 +3,7 @@
 Record of each sprint on the road from v0.5.0 to v1.0.0: what was added, changed, fixed and tested, and what comes next.
 
 Plan: `SPRINT.md` (local). Earlier history (Sprints 1 to 9, releases 0.1 to 0.5): `DEV_PROGRESS.md` (legacy, frozen, never edited again).
-Last updated: 2026-11-29
+Last updated: 2026-11-30
 
 ## How to use this file
 
@@ -19,8 +19,9 @@ Last updated: 2026-11-29
 |---------|--------|-------|--------|
 | 0.6 | 10a | Schema versioning, safe migrations, backup | Done |
 | 0.6 | 10b | Evaluation harness and FTS5 baseline | Done |
-| 0.6 | 11a | Real LTM: data model, chat commands, retrieval, CLI, LTM fixtures | Done  |
-| 0.6 | 11b | LTM lifecycle checks and model-drafted summaries, then the v0.6.0 release | In Progress |
+| 0.6 | 11a | Real LTM: data model, chat commands, retrieval, CLI, LTM fixtures | Done |
+| 0.6 | 11b | Model-drafted summaries (`/summarize`) | Done |
+| 0.6 | Release | v0.6.0 | Next |
 | 0.7 | 12 (12a, 12b, 12c), 13 | Embeddings, hybrid retrieval, tuning | Not started |
 | 0.8 | 14, 15 | Capture inbox and screening | Not started |
 | 0.9 | 16, 17 | Conflicts and maintenance | Not started |
@@ -263,7 +264,7 @@ Sprint 11a (see below). First step: branch from `main`, save `amco eval run --sa
 - **Version:** 0.6 series (v0.6.0 is released after Sprint 11b)
 - **Sprint:** 11a (first half of Sprint 11; 11b is lifecycle rules and model-drafted summaries)
 - **Branch:** `sprint-11a-ltm-data-model`
-- **Status:** Code complete. CI green on the branch. 
+- **Status:** Done. CI green on the branch. Merged to main
 - **Depends on:** Sprint 10b (merged)
 
 ### Goal
@@ -458,3 +459,68 @@ Findings:
 ### What's Next
 
 Merge `sprint-11a-ltm-data-model` after CI is green on the merge commit. Then Sprint 11b (`sprint-11b-ltm-lifecycle-summaries`): `draft_summary()` and `/summarize` (S11-09, S11-10), then the v0.6.0 release using SPRINT.md section 9.
+
+
+
+---
+
+## Sprint 11b — Model-drafted summaries
+
+### Version and sprint
+
+- **Version:** 0.6 series
+- **Sprint:** 11b (second half of Sprint 11)
+- **Branch:** `sprint-11b-model-drafted-summaries`
+- **Status:** Done. Merged to `main`; CI green.
+- **Depends on:** Sprint 11a
+
+### Goal
+
+Let the model draft a session summary that the user approves, edits or discards, so Long-Term Memory can be filled without typing, and finish the movement table.
+
+### Added
+
+- `summaries.draft_summary()`, `build_transcript()`, `draft_input_budget()`, the `Draft` result, `DRAFT_SYSTEM_PROMPT` and `DRAFT_CONFIDENCE` (0.8). The model is passed in; `ChatModel` is imported for typing only.
+- `engine.summarize(working, model=None)`.
+- Chat command `/summarize`: draft, show, then `y` / `n` / `e`. A model draft is saved with source `summary` and confidence 0.8 (K18); an edited version is the user's own text (source `chat`, confidence 1.0, K19).
+- `tests/test_summaries_draft.py`, `tests/test_engine_summarize.py`, `tests/test_cli_summarize.py`, `tests/test_memory_movement.py`.
+
+### Changed
+
+- `cli/chat.py`: the save logic of `/summary` moved into `_save_summary`, shared with `/summarize`; `run_chat` takes the summarizer as a parameter. `/summary` messages are unchanged.
+- `engine.py` imports `context_settings` under an alias, because `test_shims_removed` forbids the plain name.
+- Public-surface tests gained the new names. No snapshot changed.
+
+### Fixed
+
+- Nothing in shipped code. Found in design review: an unescaped square-bracket prompt would have lost text to Rich markup (the approval prompt uses `markup=False`).
+
+### Tests
+
+New: the four files above (prompt shape and tag stripping, newest-turns budget, empty and oversize drafts, model errors passing through, approve/decline/edit paths, end of input, Ctrl+C, dropped-turn notes, duplicates, one test per movement arrow).
+Passing test count at the end of Sprint 11b: `<N>`.
+
+### Results and findings
+
+Manual quality check of `/summarize` with the real model (`qwen2.5:3b`), three conversations: `<fill: what it invented, what it kept, how often 'e' was needed>`.
+
+- A drafted summary costs 0.03 in ranking because of its confidence (0.15 x 0.2). With the BM25 length effect from 11a this may disadvantage drafts. Not changed; Sprint 13.
+- Calling `/summarize` twice in one session summarizes overlapping turns; only identical text is caught as a duplicate. Sprint 15 (session-end capture) covers it.
+- Only the turns still in Working Memory can be summarized. The dropped-turn buffer is Sprint 15.
+
+### Acceptance Criteria
+
+- [x] `/summarize` drafts a summary, shows it, and saves it only on approval.
+- [x] A model failure, an unusable draft, Ctrl+C or end of input saves nothing and keeps the chat running.
+- [x] A drafted summary is stored as a long-term summary with source `summary`, confidence 0.8, session and period.
+- [x] Every row of the movement table is implemented and has a test.
+- [x] No snapshot changed.
+- [x] Tests pass without Ollama, and CI is green on all four combinations.
+
+### Decisions made in this sprint
+
+- K18: confidence 0.8, one constant. K19: y/n/e, an edit is the user's own text. K20: `engine.summarize` with an injected model. K21: `Draft` reports turns used. K22: repeated `/summarize` overlap is a known limit.
+
+### What's Next
+
+The v0.6.0 release (see below).

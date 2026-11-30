@@ -1,7 +1,7 @@
 # AMCO Sprint Plan: v0.6 to v1.0
 
-Status: in progress (Sprint 10 and Sprint 11a complete; Sprint 11b next)
-Last updated: 2026-11-29
+Status: in progress (Sprints 10 and 11 complete; v0.6.0 release next)
+Last updated: 2026-11-30
 Starting point: v0.5.0 (modular release, tagged)
 Target: v1.0.0
 
@@ -98,7 +98,7 @@ The 0.5.0 contract tests pin the CLI tree, the schema and the storage SQL to v0.
 |---|---|---|
 | 10a | `storage.schema`, `storage.backup` | stdlib only (rank 2, same as `storage.text`) |
 | 10b | `evaluation` | `ame`, `storage`, `working`, `config` (rank 9, above `ame` and `lifecycle`, same as `engine`; `cli` at 10 imports it) |
-| 11 | `summaries` | `working` only (rank 2); the model is passed in, never imported | 12 | `storage.vectors` | `storage.db`, `storage.memories` |
+| 11 | summaries | working at run time; models for typing only (rank 2) |
 | 12 | `semantic`, `retrieval` | `storage`, `models`, `ranking`, `config` (`ame` then ranks above `retrieval`) |
 | 14 | `screening` | stdlib only |
 | 14 | `storage.proposals` | `storage.db`, `storage.memories`, `storage.hygiene` |
@@ -253,14 +253,15 @@ Criteria 3 and 4 were closed by Sprint 10a. Criteria 1, 2, 5 and 6 were closed b
 
 ## Sprint 11: Memory systems (a real LTM)
 
-**Branches:** `sprint-11a-ltm-data-model` (storage, chat commands, retrieval, CLI, LTM fixtures), then `sprint-11b-ltm-lifecycle-summaries` (lifecycle rules, model-drafted summaries). v0.6.0 is released after 11b.
+**Branches:** `sprint-11a-ltm-data-model` (storage, chat commands, retrieval, CLI, LTM fixtures), then `sprint-11b-model-drafted-summaries` (lifecycle rules, model-drafted summaries). v0.6.0 is released after 11b.
 
 **Objective:** turn Persistent and Long-Term memory from one type flag into two systems with different jobs and clear rules.
 
+**Split Table**
 | Part | Tasks |
 |---|---|
 | 11a | Done: S11-01 to S11-08, S11-08a, S11-11 to S11-21, S11-02a |
-| 11b | S11-09, S11-10 (model-drafted summaries and `/summarize`), then release v0.6.0 |
+| 11b | S11-09, S11-10 (done), then release v0.6.0|
 
 ### Design decisions (settle first)
 
@@ -289,6 +290,11 @@ Criteria 3 and 4 were closed by Sprint 10a. Criteria 1, 2, 5 and 6 were closed b
 - **K15 Stable hash.** `canonical_json` leaves a new optional fixture field out while it holds its default, so the hash of a dataset that does not use the field, and its committed baseline, is unchanged.
 - **K16 Label date.** The day in a summary's prompt label comes from the period start. A multi-day period shows both ends.
 - **K17 One size rule.** `memory add --kind summary` and `/summary` both go through `check_summary` (and `/summarize` will in 11b).
+- **K18 Draft confidence.** A model-drafted summary is saved with source `summary` and confidence 0.8 (`DRAFT_CONFIDENCE`), because a 3B model wrote it and the user only skimmed it. `memory update <id> --confidence 1` raises it.
+- **K19 Approval.** `/summarize` shows the draft and asks y, n or e. Anything else, end of input or Ctrl+C discards. An edited version is the user's own text: source `chat`, confidence 1.
+- **K20 Entry point.** `engine.summarize(working, model=None)` returns a `Draft`, saves nothing, and takes an injected model like `answer()`. `summaries` imports `working` at run time and `models` for typing only.
+- **K21 Honest coverage.** `Draft` reports how many turns were summarized, and chat says so when old turns were cut off.
+- **K22 Known limit.** Calling `/summarize` twice in a session summarizes overlapping turns; only an identical text is caught as a duplicate (Sprint 15 covers it).
 
 ### Tasks
 
@@ -307,8 +313,8 @@ Criteria 3 and 4 were closed by Sprint 10a. Criteria 1, 2, 5 and 6 were closed b
 - [x] S11-07 `/remember` saves with `source='chat'` and the current `source_session`.
 - [x] S11-08 Add `/summary <text>` to `cli/chat.py` and `CHAT_HELP`. It saves the text (whitespace collapsed, size-checked by `check_summary`) as an LTM `summary` with category `session` (K12), source `chat`, the session id and the session period. No model involved. An exact duplicate is refused like `/remember`; near-duplicates are not hinted.
 - [x] S11-08a Create `src/amco/summaries.py` with `summary_limit(context, reserved, memory_cap)` and `check_summary(text, max_tokens)` (K13). It imports only `working`. `/summary` uses both. 11b extends this module with `draft_summary`.
-- [ ] S11-09 (11b) Add `draft_summary(turns, model)` to `src/amco/summaries.py`: a fixed prompt that treats the transcript as data, caps the input to the usable context, and returns a trimmed, length-limited summary or raises on empty output. The result is saved with `source='summary'` and a confidence below 1 (a 3B model drafted it), and goes through `check_summary`.
-- [ ] S11-10 (11b) Add `/summarize`: draft with the model, show it, ask for approval, then save as in S11-08. Pass the summarizer into `run_chat` the same way `answer_fn` is passed, so tests can inject a fake.
+- [x] S11-09 Add `draft_summary()` to `src/amco/summaries.py`: a fixed prompt that treats the transcript as data, caps the input to the usable context, and returns a trimmed, length-limited summary or raises on empty output. The result is saved with `source='summary'` and a confidence below 1 (a 3B model drafted it), and goes through `check_summary`. (model passed in; result goes through check_summary; DRAFT_CONFIDENCE 0.8, K18)
+- [x] S11-10 (11b) Add `/summarize`: draft with the model, show it, ask for approval, then save as in S11-08. Pass the summarizer into `run_chat` the same way `answer_fn` is passed, so tests can inject a fake.
 - [x] S11-11 `/status` shows the session id.
 
 **Retrieval and prompt**
@@ -350,7 +356,7 @@ Criteria 3 and 4 were closed by Sprint 10a. Criteria 1, 2, 5 and 6 were closed b
 5. Older databases migrate through the Sprint 10 path with a backup.
 6. Eval results for non-LTM queries are identical to `pre-sprint-11`.
 
-Criteria 1, 2, 3, 5 and 6 were closed by Sprint 11a. Criterion 4 (every movement row implemented and tested) is complete when `/summarize` lands in 11b, because that row (WM to LTM through the model) is the only one still missing.
+Criteria 1, 2, 3, 5 and 6 were closed by Sprint 11a. Criterion 4 was closed by Sprint 11b (tests/test_memory_movement.py has one test per arrow)
 
 **Demo:** run a chat, `/summary` something, `/exit`, start a new chat, ask "what did we decide last time about X?", then `/why`.
 
@@ -843,3 +849,5 @@ Criteria 1, 2, 3, 5 and 6 were closed by Sprint 11a. Criterion 4 (every movement
 | 2026-11-23 | K15 (stable fixture hash) replaces the K10 plan | New optional fields no longer change the hash of an unchanged dataset, so the existing baseline stayed valid until the dataset changed |
 | 2026-11-23 | K16, K17 added; `summaries` layering row corrected to `working` only | Label date source; one size rule for every way a summary is saved |
 | 2026-11-23 | Long-summary fixtures added to S13-03 | The 11a fixtures use short summaries and may understate the BM25 length effect |
+| 2026-11-30 | Sprint 11b delivered; branch renamed `sprint-11b-model-drafted-summaries` | The lifecycle half of 11b moved into 11a, so the old name was wrong |
+| 2026-11-30 | K18 to K22 added | Draft confidence, approval flow, entry point, coverage reporting, known limit |
