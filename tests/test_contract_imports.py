@@ -33,7 +33,7 @@ SURFACE = {
         "search_memories", "record_usage", "rebuild_index", "SCHEMA_VERSION", "SchemaError",
     ],
     "amco.engine": [
-        "answer", "select_memories", "retrieval_query",
+        "answer", "select_memories", "retrieval_query", "summarize",
         "SYSTEM_PROMPT", "format_memory",
     ],
     "amco.cli": ["app", "answer"],
