@@ -24,7 +24,7 @@ from typing import Callable
 
 from ..config import context_settings, model_name
 from ..storage import SchemaError, add_memory, check_duplicates
-from ..summaries import check_summary, summary_limit
+from ..summaries import DRAFT_CONFIDENCE, Draft, check_summary, summary_limit
 from ..working import WorkingMemory, utc_stamp
 from .common import console
 
@@ -37,11 +37,20 @@ CHAT_HELP = """Chat commands:
   /task clear       Clear the current task
   /remember <text>  Save text to Persistent Memory
   /summary <text>   Save a session summary to Long-Term Memory
+  /summarize        Draft a summary with the model, then approve, edit or discard it
   /why              Explain how the last answer's memories were chosen
   /status           Show Working Memory, session and context usage
   /clear            Reset Working Memory (history, task and session)
   /help             Show this help
   /exit             Quit"""
+
+
+def _ask(prompt: str) -> str:
+    """Read one answer. End of input or Ctrl+C counts as no answer."""
+    try:
+        return console.input(prompt, markup=False).strip()
+    except (EOFError, KeyboardInterrupt):
+        return ""
 
 
 def _remember(arg: str, working: WorkingMemory) -> None:
@@ -69,6 +78,36 @@ def _remember(arg: str, working: WorkingMemory) -> None:
         )
 
 
+def _save_summary(
+    text: str, working: WorkingMemory, *, source: str = "chat", confidence: float = 1.0
+) -> None:
+    """Save checked summary text to Long-Term Memory with this session and its period."""
+    exact, _ = check_duplicates(text)  # near-duplicates are normal for summaries: no hint
+    if exact:
+        console.print(f"Already remembered as [bold]#{exact['id']}[/bold].")
+        return
+    memory_id = add_memory(
+        text,
+        category=SUMMARY_CATEGORY,
+        kind="summary",
+        source=source,
+        confidence=confidence,
+        source_session=working.session_id,
+        period_start=working.started_at,
+        period_end=utc_stamp(),
+    )
+    console.print(
+        f"Saved summary [bold]#{memory_id}[/bold] to Long-Term Memory "
+        f"(session {working.session_id})."
+    )
+    if source == "summary":
+        console.print(
+            f"The model drafted it, so its confidence is {confidence:.2f}. "
+            f"Raise it after checking: amco memory update {memory_id} --confidence 1",
+            markup=False,
+        )
+
+
 def _summary(arg: str, working: WorkingMemory) -> None:
     """Save the user's own words as a Long-Term Memory summary of this session."""
     if not arg:
@@ -79,26 +118,69 @@ def _summary(arg: str, working: WorkingMemory) -> None:
     except ValueError as exc:
         console.print(str(exc), markup=False, highlight=False)
         return
-    exact, _ = check_duplicates(text)  # near-duplicates are normal for summaries: no hint
-    if exact:
-        console.print(f"Already remembered as [bold]#{exact['id']}[/bold].")
+    _save_summary(text, working)
+
+
+def _summarize(
+    working: WorkingMemory, summarize_fn: Callable[[WorkingMemory], Draft] | None
+) -> None:
+    """Draft a summary with the model, show it, and save it only if the user agrees."""
+    if summarize_fn is None:
+        console.print("Summaries drafted by the model are not available here.")
         return
-    memory_id = add_memory(
-        text,
-        category=SUMMARY_CATEGORY,
-        kind="summary",
-        source="chat",
-        source_session=working.session_id,
-        period_start=working.started_at,
-        period_end=utc_stamp(),
-    )
-    console.print(
-        f"Saved summary [bold]#{memory_id}[/bold] to Long-Term Memory "
-        f"(session {working.session_id})."
-    )
+    if not working.turns:
+        console.print("Nothing to summarize yet. Have a conversation first.")
+        return
+    if working.dropped_turns:
+        console.print(
+            f"Note: {working.dropped_turns} older turn(s) were dropped earlier to fit the "
+            "context and are not included."
+        )
+    console.print("Drafting a summary with the model (Ctrl+C cancels)...")
+    try:
+        draft = summarize_fn(working)
+    except KeyboardInterrupt:
+        console.print("Cancelled.")
+        return
+    except ValueError as exc:
+        console.print(str(exc), markup=False, highlight=False)
+        return
+    except RuntimeError as exc:
+        console.print("[red]Model error:[/red]", end=" ")
+        console.print(str(exc), markup=False, highlight=False)
+        return
+
+    if draft.turns_used < draft.turns_total:
+        console.print(
+            f"Only the last {draft.turns_used} of {draft.turns_total} turns fit the model's "
+            "context and were summarized."
+        )
+    console.print("\nDraft summary:")
+    console.print(draft.text, markup=False, highlight=False)
+
+    choice = _ask("Save it? (y = yes, n = no, e = edit): ").casefold()
+    if choice in {"y", "yes"}:
+        _save_summary(draft.text, working, source="summary", confidence=DRAFT_CONFIDENCE)
+    elif choice in {"e", "edit"}:
+        mine = _ask("Your version: ")
+        if not mine:
+            console.print("Cancelled.")
+            return
+        try:
+            text = check_summary(mine, summary_limit(*context_settings()))
+        except ValueError as exc:
+            console.print(str(exc), markup=False, highlight=False)
+            return
+        _save_summary(text, working)  # the user's own words: source chat, confidence 1
+    else:
+        console.print("Discarded. Nothing was saved.")
 
 
-def _handle_chat_command(line: str, working: WorkingMemory) -> None:
+def _handle_chat_command(
+    line: str,
+    working: WorkingMemory,
+    summarize_fn: Callable[[WorkingMemory], Draft] | None = None,
+) -> None:
     command, _, arg = line.partition(" ")
     command = command.casefold()
     arg = arg.strip()
@@ -121,6 +203,8 @@ def _handle_chat_command(line: str, working: WorkingMemory) -> None:
         _remember(arg, working)
     elif command == "/summary":
         _summary(arg, working)
+    elif command == "/summarize":
+        _summarize(working, summarize_fn)
     elif command == "/why":
         report = working.last_report
         if report is None:
@@ -161,8 +245,11 @@ def _report_database_error(exc: SchemaError) -> None:
     console.print(str(exc), markup=False, highlight=False)
 
 
-def run_chat(answer_fn: Callable[[str, WorkingMemory], tuple[str, list[dict]]]) -> None:
-    """The interactive loop. `answer_fn` is passed in so tests can replace it."""
+def run_chat(
+    answer_fn: Callable[[str, WorkingMemory], tuple[str, list[dict]]],
+    summarize_fn: Callable[[WorkingMemory], Draft] | None = None,
+) -> None:
+    """The interactive loop. `answer_fn` and `summarize_fn` are passed in so tests can replace them."""
     working = WorkingMemory()
     console.print("AMCO chat — type /help for commands, /exit to quit.")
     console.print(f"Model: {model_name()}")
@@ -179,7 +266,7 @@ def run_chat(answer_fn: Callable[[str, WorkingMemory], tuple[str, list[dict]]]) 
             continue
         if query.startswith("/"):
             try:
-                _handle_chat_command(query, working)
+                _handle_chat_command(query, working, summarize_fn)
             except SchemaError as exc:
                 _report_database_error(exc)
             continue

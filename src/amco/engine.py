@@ -22,8 +22,12 @@
 from __future__ import annotations
 
 from . import ame
+from . import ame
 from .ame import SYSTEM_PROMPT, format_memory  # noqa: F401  (public convenience re-exports)
+# Aliased: test_shims_removed requires that engine no longer exposes `context_settings`.
+from .config import context_settings as _context_settings
 from .models import ChatModel, get_model
+from .summaries import Draft, draft_input_budget, draft_summary, summary_limit
 from .working import WorkingMemory
 
 
@@ -54,3 +58,21 @@ def answer(
     # Only record usage and the turn after the model call succeeds.
     ame.finish(prepared, query, response, working)
     return response, prepared.memories
+
+
+def summarize(working: WorkingMemory, model: ChatModel | None = None) -> Draft:
+    """Draft a summary of the turns still in Working Memory.
+
+    Nothing is saved and Working Memory is not changed; the chat layer asks the user
+    first. Raises ValueError if there is nothing usable to summarize or the draft is
+    unusable, and lets model errors (ModelError, a RuntimeError) through.
+    Without a `model`, the adapter selected by AMCO_PROVIDER is used.
+    """
+    limit, reserved, memory_cap = _context_settings()
+    chat_model = model if model is not None else get_model()
+    return draft_summary(
+        working.turns,
+        chat_model,
+        max_tokens=summary_limit(limit, reserved, memory_cap),
+        input_tokens=draft_input_budget(limit, reserved),
+    )
