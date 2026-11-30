@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import typer
 
-from ..engine import answer
+from ..engine import answer, summarize
 from .chat import run_chat
 from .evaluation import eval_app
 from .memory import memory_app
@@ -44,4 +44,4 @@ app.command()(init)
 @app.command()
 def chat() -> None:
     """Start a memory-enabled interactive chat with Ollama."""
-    run_chat(answer)
+    run_chat(answer, summarize)
