@@ -8,7 +8,7 @@ version = "0.6.0"
 description = "Adaptive Memory Controller - local-first memory orchestration prototype"
 readme = "README.md"
 requires-python = ">=3.11"
-license = "GPL-2.0-or-later"
+license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Jose Berganio" }]
 dependencies = [

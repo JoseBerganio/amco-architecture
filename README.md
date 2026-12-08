@@ -226,14 +226,10 @@ Everything runs locally: the database lives on your machine (by default in `~/.a
 ## License
 
 AMCO — Adaptive Memory Controller
-Copyright (C) 2026  Jose Berganio
+Copyright (c) 2026 Jose Berganio
 
-AMCO is free software; you can redistribute it and/or modify it under the
-terms of the GNU General Public License as published by the Free Software
-Foundation; either version 2 of the License, or (at your option) any later
-version (GPL-2.0-or-later).
+AMCO is licensed under the MIT License.
 
-AMCO is distributed in the hope that it will be useful, but WITHOUT ANY
-WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
-FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
-details. The full license text is in [LICENSE](LICENSE).
+You are free to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of this software, subject to the conditions of the MIT License.
+
+The software is provided "AS IS", without warranty of any kind, express or implied. The full license text is in [LICENSE](LICENSE).
