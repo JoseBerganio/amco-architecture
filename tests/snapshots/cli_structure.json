@@ -520,8 +520,24 @@
         },
         {
           "name": "reindex",
-          "help": "Rebuild the full-text search index from the stored memories.",
-          "params": []
+          "help": "Rebuild the full-text search index, or with --vectors the semantic vectors.",
+          "params": [
+            {
+              "kind": "option",
+              "name": "vectors",
+              "opts": [
+                "--vectors"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": false,
+              "type": "boolean",
+              "min": null,
+              "max": null,
+              "is_flag": true,
+              "help": "Embed memories that have no up-to-date vector, instead of rebuilding the text index."
+            }
+          ]
         },
         {
           "name": "delete",
@@ -557,6 +573,43 @@
               "max": null,
               "is_flag": true,
               "help": "Skip confirmation."
+            }
+          ]
+        },
+        {
+          "name": "vectors",
+          "help": "Show semantic-vector coverage, or preview semantic matches for a query.",
+          "params": [
+            {
+              "kind": "option",
+              "name": "query",
+              "opts": [
+                "--query",
+                "-q"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "str",
+              "min": null,
+              "max": null,
+              "is_flag": false,
+              "help": "Embed this text and list the closest memories (a preview of semantic search)."
+            },
+            {
+              "kind": "option",
+              "name": "limit",
+              "opts": [
+                "--limit"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": 5,
+              "type": "int range",
+              "min": 1,
+              "max": 50,
+              "is_flag": false,
+              "help": "Maximum matches with --query."
             }
           ]
         }

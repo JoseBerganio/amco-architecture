@@ -5,7 +5,7 @@ against a snapshot.
 
 Regenerate ONLY inside the sprint that changes the schema, and read the diff first:
     python tests/test_contract_schema.py
-Last regenerated in Sprint 11a (migration 2: kind, source_session, period_start, period_end).
+Last regenerated in Sprint 12a (migration 3).
 The v0.5.0 snapshot is kept in tests/snapshots/legacy/.
 """
 

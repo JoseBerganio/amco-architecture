@@ -10,6 +10,8 @@ from ..config import context_settings
 
 from ..lifecycle import apply_finding, review
 from ..summaries import check_summary, summary_limit
+from ..models import ModelError, get_embedder
+from ..semantic import embed_missing
 from ..storage import (
     add_memory,
     check_duplicates,
@@ -33,6 +35,9 @@ from .common import (
     handle_schema_errors,
     period_text,
 )
+
+from .embedding import embed_after_write
+from .vectors import memory_vectors
 
 memory_app = typer.Typer(help="Manage stored memories.", no_args_is_help=True)
 
@@ -76,6 +81,7 @@ def memory_add(
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
     console.print(f"Saved memory [bold]#{memory_id}[/bold].")
+    embed_after_write(memory_id)
     if supersedes is not None:
         console.print(f"Memory #{supersedes} is now superseded by #{memory_id}.")
     elif similar:
@@ -189,7 +195,9 @@ def memory_update(
         err_console.print(f"No memory found with ID #{memory_id}.")
         raise typer.Exit(code=1)
     console.print(f"Updated memory [bold]#{memory_id}[/bold].")
-
+    if content is not None:  # a content edit deletes the vector (trigger); hybrid mode re-embeds
+        embed_after_write(memory_id)
+   
 
 @memory_app.command("supersede")
 @handle_schema_errors
@@ -282,8 +290,45 @@ def memory_search(
 
 @memory_app.command("reindex")
 @handle_schema_errors
-def memory_reindex() -> None:
-    """Rebuild the full-text search index from the stored memories."""
+def _reindex_vectors() -> None:
+    try:
+        embedder = get_embedder()
+    except ModelError as exc:
+        err_console.print(str(exc), markup=False, highlight=False)
+        raise typer.Exit(code=1) from exc
+
+    def show(done: int, total: int) -> None:
+        console.print(f"  embedded {done} of {total}", markup=False)
+
+    report = embed_missing(embedder, progress=show)
+    if report.total == 0:
+        console.print(f"All memories already have vectors for {embedder.name}.", markup=False)
+        return
+    console.print(
+        f"Embedded {report.embedded} of {report.total} memories with {embedder.name}.",
+        markup=False,
+    )
+    if report.error:
+        err_console.print(f"Stopped early: {report.error}", markup=False, highlight=False)
+        err_console.print(
+            f"{report.remaining} memories still need vectors. Run the same command again to continue.",
+            markup=False,
+        )
+        raise typer.Exit(code=1)
+
+
+@memory_app.command("reindex")
+@handle_schema_errors
+def memory_reindex(
+    vectors: bool = typer.Option(
+        False, "--vectors",
+        help="Embed memories that have no up-to-date vector, instead of rebuilding the text index.",
+    ),
+) -> None:
+    """Rebuild the full-text search index, or with --vectors the semantic vectors."""
+    if vectors:
+        _reindex_vectors()
+        return
     if rebuild_index():
         console.print("Search index rebuilt.")
     else:
@@ -308,3 +353,5 @@ def memory_delete(
     else:
         err_console.print(f"No memory found with ID #{memory_id}.")
         raise typer.Exit(code=1)
+
+memory_app.command("vectors")(memory_vectors)

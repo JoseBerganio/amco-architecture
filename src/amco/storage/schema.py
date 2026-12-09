@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Schema versioning and migrations.
 
 The schema version lives in SQLite's `PRAGMA user_version`, a field in the
@@ -7,6 +10,7 @@ and does not change the schema fingerprint.
     0  unversioned: every database made by AMCO 0.1 to 0.5
     1  the 0.5 schema (migration 1 upgrades any unversioned database to it)
     2  the 0.6 memory-systems schema: kind, source_session, period_start, period_end
+    3  the 0.7 vector schema: memory_vectors and its staleness triggers
 
 Rules for adding a migration:
   * Append a new Migration with the next number. Never edit an old one.
@@ -93,9 +97,43 @@ def _migration_2(conn: sqlite3.Connection) -> None:
         if name not in existing:
             conn.execute(f"ALTER TABLE memories ADD COLUMN {name} {definition}")
 
+
+# --- Migration 3: semantic vectors (Sprint 12a) -------------------------------
+
+
+def _migration_3(conn: sqlite3.Connection) -> None:
+    """Create memory_vectors and the triggers that keep it honest.
+
+    A vector is deleted when its memory is deleted or its content changes, so a
+    stale vector can never be used. Idempotent (IF NOT EXISTS), like migrations 1 and 2.
+    No executescript: each statement goes through conn.execute().
+    """
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS memory_vectors (
+            memory_id INTEGER PRIMARY KEY,
+            model TEXT NOT NULL,
+            dim INTEGER NOT NULL,
+            vector BLOB NOT NULL,
+            content_hash TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    conn.execute("""
+        CREATE TRIGGER IF NOT EXISTS vectors_on_memory_delete AFTER DELETE ON memories BEGIN
+            DELETE FROM memory_vectors WHERE memory_id = old.id;
+        END
+    """)
+    conn.execute("""
+        CREATE TRIGGER IF NOT EXISTS vectors_on_memory_update AFTER UPDATE OF content ON memories BEGIN
+            DELETE FROM memory_vectors WHERE memory_id = old.id;
+        END
+    """)
+    
+    
 MIGRATIONS: list[Migration] = [
     Migration(1, "Bring any 0.1 to 0.5 database to the 0.5 schema", _migration_1),
     Migration(2, "Add memory kind, source session and period columns", _migration_2),
+    Migration(3, "Add memory_vectors table and staleness triggers", _migration_3),
 ]
 
 SCHEMA_VERSION = MIGRATIONS[-1].version

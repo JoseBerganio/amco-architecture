@@ -14,6 +14,7 @@ RANKS = {
     "ranking": 1,
     "working": 1,
     "models": 1,
+    "semantic": 8,
     "summaries": 2,
     "storage.text": 2,
     "storage.schema": 2,
@@ -22,6 +23,8 @@ RANKS = {
     "storage.memories": 4,
     "storage.hygiene": 5,
     "storage.search": 6,
+    "storage.vecmath": 2,
+    "storage.vectors": 5,
     "storage": 7,  # the package __init__ (public surface)
     "ame": 8,
     "lifecycle": 8,

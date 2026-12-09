@@ -6,7 +6,7 @@ recorded.
 
 Regenerate the snapshot only inside the sprint that deliberately changes storage SQL,
 and read the diff first:  python tests/test_contract_storage.py
-Last regenerated in Sprint 11a (migration 2 and the kind, source and period columns in
+Last regenerated in Sprint 12a (migration 3). After Sprint 11a (migration 2 and the kind, source and period columns in
 the INSERT and SELECT lists); before that in Sprint 10a (schema versioning).
 """
 
