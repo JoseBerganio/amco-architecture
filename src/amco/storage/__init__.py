@@ -29,6 +29,14 @@ from .memories import (
 from .search import MAX_QUERY_TERMS, search_candidates, search_memories
 from .schema import SCHEMA_VERSION, SchemaError
 from .text import STOPWORDS, extract_terms, normalize_content, term_similarity
+from .vecmath import VectorError, content_hash
+from .vectors import (
+    VectorStats,
+    memories_missing_vectors,
+    upsert_vectors,
+    vector_candidates,
+    vector_stats,
+)
 
 __all__ = [
     "DEFAULT_CONFIDENCE",
@@ -60,4 +68,11 @@ __all__ = [
     "supersede_memory",
     "term_similarity",
     "update_memory",
+    "VectorError", 
+    "VectorStats", 
+    "content_hash", 
+    "memories_missing_vectors", 
+    "upsert_vectors", 
+    "vector_candidates", 
+    "vector_stats"
 ]

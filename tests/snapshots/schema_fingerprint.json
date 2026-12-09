@@ -13,6 +13,12 @@
       "CREATE VIRTUAL TABLE memories_fts USING fts5( content, category, content='memories', content_rowid='id', tokenize='porter unicode61' )"
     ],
     [
+      "table",
+      "memory_vectors",
+      "memory_vectors",
+      "CREATE TABLE memory_vectors ( memory_id INTEGER PRIMARY KEY, model TEXT NOT NULL, dim INTEGER NOT NULL, vector BLOB NOT NULL, content_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP )"
+    ],
+    [
       "trigger",
       "memories_ad",
       "memories",
@@ -29,6 +35,18 @@
       "memories_au",
       "memories",
       "CREATE TRIGGER memories_au AFTER UPDATE OF content, category ON memories BEGIN INSERT INTO memories_fts(memories_fts, rowid, content, category) VALUES ('delete', old.id, old.content, old.category); INSERT INTO memories_fts(rowid, content, category) VALUES (new.id, new.content, new.category); END"
+    ],
+    [
+      "trigger",
+      "vectors_on_memory_delete",
+      "memories",
+      "CREATE TRIGGER vectors_on_memory_delete AFTER DELETE ON memories BEGIN DELETE FROM memory_vectors WHERE memory_id = old.id; END"
+    ],
+    [
+      "trigger",
+      "vectors_on_memory_update",
+      "memories",
+      "CREATE TRIGGER vectors_on_memory_update AFTER UPDATE OF content ON memories BEGIN DELETE FROM memory_vectors WHERE memory_id = old.id; END"
     ]
   ],
   "columns": {
