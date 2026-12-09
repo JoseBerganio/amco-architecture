@@ -7,6 +7,7 @@ from ..storage import SchemaError, add_memory, check_duplicates
 from ..summaries import DRAFT_CONFIDENCE, Draft, check_summary, summary_limit
 from ..working import WorkingMemory, utc_stamp
 from .common import console
+from .embedding import embed_after_write
 
 # FTS5 indexes the category, so it must not be a word people put in questions (K12).
 SUMMARY_CATEGORY = "session"
@@ -49,6 +50,7 @@ def _remember(arg: str, working: WorkingMemory) -> None:
         source_session=working.session_id,
     )
     console.print(f"Saved memory [bold]#{memory_id}[/bold] to Persistent Memory.")
+    embed_after_write(memory_id)
     if similar:
         ids = ", ".join(f"#{m['id']}" for m in similar)
         console.print(
@@ -80,6 +82,7 @@ def _save_summary(
         f"Saved summary [bold]#{memory_id}[/bold] to Long-Term Memory "
         f"(session {working.session_id})."
     )
+    embed_after_write(memory_id)
     if source == "summary":
         console.print(
             f"The model drafted it, so its confidence is {confidence:.2f}. "

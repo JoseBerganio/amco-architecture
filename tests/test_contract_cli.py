@@ -6,7 +6,7 @@ It reads the command objects by attribute only, so it works whether or not the
 installed Typer depends on a separate `click` package.
 
 Regenerate ONLY inside the sprint that changes the CLI, and read the diff first:  python tests/test_contract_cli.py
-Last regenerated in Sprint 11a (the memory --kind options and the memory add --type default);
+Last regenerated in Sprint 12a (reindex --vectors and memory vectors);
 before that in Sprint 10b (the "eval" group)
 """
 
@@ -72,6 +72,7 @@ def test_command_names_and_order_are_stable():
     assert [c["name"] for c in memory["commands"]] == [
         "add", "list", "inspect", "update", "supersede",
         "restore", "review", "search", "reindex", "delete",
+        "vectors",
     ]
 
 
