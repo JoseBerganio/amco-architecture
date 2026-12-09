@@ -28,6 +28,16 @@ DEFAULT_WEIGHT_CONFIDENCE = 0.15
 DEFAULT_WEIGHT_FRESHNESS = 0.05
 DEFAULT_WEIGHT_USEFULNESS = 0.15
 
+DEFAULT_EMBED_MODEL = "qwen3-embedding:0.6b"
+DEFAULT_EMBED_BATCH = 16
+DEFAULT_EMBED_TIMEOUT_SECONDS = 120  # the first call also loads the model
+DEFAULT_RETRIEVAL_MODE = "fts"
+VALID_RETRIEVAL_MODES = ("fts", "hybrid")
+# Qwen3-Embedding is instruction-aware: queries get a task line, documents do not.
+DEFAULT_EMBED_QUERY_INSTRUCTION = (
+    "Given a question about a project, retrieve the stored memories that answer it"
+)
+
 def model_name() -> str:
     return os.getenv("AMCO_MODEL", DEFAULT_MODEL)
 
@@ -121,3 +131,28 @@ def set_amco_variables() -> tuple[str, ...]:
     Saved evaluation runs record this, because any of them can change the numbers.
     """
     return tuple(sorted(name for name in os.environ if name.startswith("AMCO_")))
+
+
+def embed_model_name() -> str:
+    return os.getenv("AMCO_EMBED_MODEL", "").strip() or DEFAULT_EMBED_MODEL
+
+
+def retrieval_mode() -> str:
+    """'fts' or 'hybrid' (AMCO_RETRIEVAL_MODE). Anything else becomes 'fts'."""
+    value = os.getenv("AMCO_RETRIEVAL_MODE", "").strip().casefold()
+    return value if value in VALID_RETRIEVAL_MODES else DEFAULT_RETRIEVAL_MODE
+
+
+def embed_batch_size() -> int:
+    return int_env("AMCO_EMBED_BATCH", DEFAULT_EMBED_BATCH)
+
+
+def embed_timeout_seconds() -> float:
+    return float(int_env("AMCO_EMBED_TIMEOUT_SECONDS", DEFAULT_EMBED_TIMEOUT_SECONDS))
+
+
+def embed_query_instruction() -> str:
+    return (
+        os.getenv("AMCO_EMBED_QUERY_INSTRUCTION", "").strip()
+        or DEFAULT_EMBED_QUERY_INSTRUCTION
+    )

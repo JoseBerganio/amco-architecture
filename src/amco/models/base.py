@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
@@ -19,3 +22,17 @@ class ChatModel(Protocol):
     def name(self) -> str: ...
 
     def chat(self, messages: list[dict[str, str]]) -> str: ...
+    
+
+@runtime_checkable
+class Embedder(Protocol):
+    """The contract every embedding adapter follows.
+
+    `query=True` marks search queries, which some models embed differently
+    from stored documents. One call is one request; callers do the batching.
+    """
+
+    @property
+    def name(self) -> str: ...
+
+    def embed(self, texts: list[str], *, query: bool = False) -> list[list[float]]: ...
