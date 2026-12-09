@@ -14,6 +14,7 @@ RANKS = {
     "ranking": 1,
     "working": 1,
     "models": 1,
+    "semantic": 8,
     "summaries": 2,
     "storage.text": 2,
     "storage.schema": 2,
