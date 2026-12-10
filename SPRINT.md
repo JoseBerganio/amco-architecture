@@ -1,7 +1,7 @@
 # AMCO Sprint Plan: v0.6 to v1.0
 
-Status: in progress (v0.6.0 released; Sprint 12a next)
-Last updated: 2026-11-30
+Status: merged to main, CI green. Eval results equal pre-sprint-12.
+Last updated: 2026-12-09
 Starting point: v0.5.0 (modular release, tagged)
 Target: v1.0.0
 
@@ -73,6 +73,8 @@ AMCO only has to be worth a try. A measured result slightly below the original v
 - `DEV_PROGRESS.md` is legacy (Sprints 1 to 9, releases 0.1 to 0.5) and is never edited again. `PROGRESS.md` is the per-sprint log from 0.6 onward. Detailed task records stay in this local `SPRINT.md`. README changes only when requested.
 - Every new module gets an entry in `RANKS` in `tests/test_architecture.py` in the same commit. A module may import only modules with a lower rank, so give a new module a rank just above what it imports. Only relative order matters, so renumber freely.
 - From Sprint 11 on, any sprint that touches retrieval or ranking runs `amco eval run` before and after, and records the difference in the sprint review.
+- New tests live in `tests/<area>_tests/` (ame_tests, storage_tests, models_tests, semantic_tests, cli_tests, config_tests, evaluation_tests, retrieval_tests, fusion_tests, contract_tests). Shared fakes live in `tests/support/`, shared fixtures in `tests/conftest.py`. pytest runs with `--import-mode=importlib` and `tests/` on `pythonpath`. Old flat tests stay in `tests/` until migrated by hand.
+- New source and test files carry the MIT SPDX header (`SPDX-FileCopyrightText: 2026 Jose Berganio`, `SPDX-License-Identifier: MIT`).
 
 ### 4.2 Standard close-out (the last tasks of every sprint)
 
@@ -99,7 +101,8 @@ The 0.5.0 contract tests pin the CLI tree, the schema and the storage SQL to v0.
 | 10a | `storage.schema`, `storage.backup` | stdlib only (rank 2, same as `storage.text`) |
 | 10b | `evaluation` | `ame`, `storage`, `working`, `config` (rank 9, above `ame` and `lifecycle`, same as `engine`; `cli` at 10 imports it) |
 | 11 | summaries | working at run time; models for typing only (rank 2) |
-| 12 | `semantic`, `retrieval` | `storage`, `models`, `ranking`, `config` (`ame` then ranks above `retrieval`) |
+| 12a | `storage.vecmath` (rank 2, stdlib only), `storage.vectors` (rank 5), `semantic` (rank 8) | `storage`, `models`, `config` |
+| 12b | `fusion` (rank 1, pure), `retrieval` (rank 8) | `storage`, `models`, `ranking`, `config`, `fusion`. `ame` moves to 9, `evaluation` and `engine` to 10, `cli` to 11 |
 | 14 | `screening` | stdlib only |
 | 14 | `storage.proposals` | `storage.db`, `storage.memories`, `storage.hygiene` |
 | 15 | `capture` | `screening`, `storage`, `summaries` |
@@ -109,7 +112,7 @@ The 0.5.0 contract tests pin the CLI tree, the schema and the storage SQL to v0.
 
 ## 5. Ship rules for measured features
 
-- **Embeddings (Sprint 12):** kept if not worse than the FTS5 baseline by more than a tolerance set once the baseline exists (suggested starting point: no more than 0.02 lower on overall recall@5 and MRR, and a visible gain on the paraphrase subset). If they miss, they ship optional and off by default. If they cannot be made stable on Windows and Ubuntu, they move to 1.1.
+- **Embeddings (Sprint 12):** kept if not worse than the FTS5 baseline by more than a tolerance set once the baseline exists (suggested starting point: no more than 0.02 lower on overall recall@5 and MRR, and a visible gain on the paraphrase subset). If they miss, they ship optional and off by default. If they cannot be made stable on Windows and Ubuntu, they move to 1.1. The comparison baseline for 12b is benchmarks/release-0.6.0.json (55 queries, candidate hits 34/45, MRR 0.756), not fts-baseline-0.6.json (47 queries).
 - **Tuned weights and classifier (Sprint 13):** replace current defaults only if the benchmark improves on held-out queries, not only on the queries used for tuning.
 - **Capture, conflicts, maintenance:** judged by whether they work and are safe, with precision recorded. They always propose and never silently write or delete.
 - **Counting rule for every ship decision (decided in 10a):** judged by individual queries, with no more than 1 net query lost overall. Reports always show raw counts (for example `37/47`) next to any percentage. With 47 queries, one query is about 2 points, so percentages alone mislead.  
@@ -374,48 +377,65 @@ Criteria 1, 2, 3, 5 and 6 were closed by Sprint 11a. Criterion 4 was closed by S
 
 ### Design decisions (settle in 12a)
 
-- **E1 Embedding model.** Pick one through Ollama. Candidates: `nomic-embed-text` and `all-minilm` (smaller and faster). Check the model card for any task prefixes it expects, and confirm the embedding endpoint your installed Ollama version offers (the newer `/api/embed` takes a list of inputs). Decide by size, speed on your machine and the eval result.
+- **E1 Embedding model.** Qwen3-Embedding-0.6B through Ollama (`qwen3-embedding:0.6b`, 1024 dims). It is instruction-aware: queries are embedded as `Instruct: <task>\nQuery:<text>`, documents as plain text. No Qwen reranker. FTS5 remains the fallback whenever embedding inference is unavailable (E6).
 - **E2 Vector storage.** A `memory_vectors` table with packed float32 blobs, normalized at write time so cosine similarity is a dot product. Pure Python, no numpy. Pack with an explicit byte order so a database copied between machines stays valid.
 - **E3 Staleness.** Store the embedding model name, dimension and a content hash. Database triggers delete a vector when its memory is deleted or its content changes, so a stale vector can never be used.
 - **E4 When to embed.** New memories are embedded best-effort at write time in hybrid mode. `memory reindex --vectors` catches everything else. Memories without a vector remain reachable through FTS.
 - **E5 Fusion.** Reciprocal rank fusion (RRF) as the default, because it needs no score normalization. A weighted-sum variant is available for comparison.
 - **E6 Failure.** An unreachable or missing embedder never breaks chat. Retrieval falls back to FTS and `/why` says so.
+- **E7 Asymmetric embedding.** `Embedder.embed(texts, *, query=False)`; the adapter adds the instruction for queries.
+- **E8 One request per call.** The adapter makes one HTTP request per `embed()` call. Batching, per-batch commits, progress and abort-on-failure live in `semantic.embed_missing`.
+- **E9 What is embedded.** Every memory (including superseded and expired ones, so restore never leaves a hole), `content` only (not `category`; an experiment for Sprint 13).
+- **E10 Race-safe writes.** `upsert_vectors` re-checks that the embedded text still equals the memory's content before storing.
+- **E11 Module split.** Pure vector math in `storage/vecmath.py`, SQL in `storage/vectors.py`.
 
 ### Sprint 12a: Embedder and vector store
 
-**Branch:** `sprint-12a`
+**Branch:** `sprint-12a-embedder-and-vector-store`
 
-- [ ] S12a-01 Branch from `main`. Run `amco eval run --save pre-sprint-12`.
-- [ ] S12a-02 `config.py`: `embed_model_name()` (`AMCO_EMBED_MODEL`), `retrieval_mode()` (`AMCO_RETRIEVAL_MODE`, values `fts` or `hybrid`, invalid becomes `fts`), `embed_batch_size()` (`AMCO_EMBED_BATCH`), plus defaults.
-- [ ] S12a-03 `models/base.py`: add the `Embedder` protocol (`name`, `embed(texts) -> list[list[float]]`). `ChatModel` stays untouched.
-- [ ] S12a-04 `models/ollama_embed.py`: `OllamaEmbedder` with batching, a timeout from config, and `ModelError` messages that mirror the chat adapter ("Cannot connect to Ollama at ...", "Embedding model 'x' was not found. Run: ollama pull x", unexpected format). Keep `httpx` confined to the `models` package.
-- [ ] S12a-05 `models/__init__.py`: `get_embedder()` using the same provider setting, and update `__all__` and the models contract test.
-- [ ] S12a-06 Migration 3: create `memory_vectors(memory_id INTEGER PRIMARY KEY, model TEXT NOT NULL, dim INTEGER NOT NULL, vector BLOB NOT NULL, content_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)` and two triggers: delete the vector after a memory is deleted, and after its `content` is updated.
-- [ ] S12a-07 `storage/vectors.py`: `pack` and `unpack` (explicit little-endian float32), `normalize`, `upsert_vector`, `memories_missing_vectors(model)`, `vector_candidates(query_vec, pool, model)` (active memories only, with a `vector_score`), `vector_stats()`, and a guard against dimension mismatches.
-- [ ] S12a-08 `src/amco/semantic.py`: `embed_missing(embedder, db_path, progress=None)` (batched, skips unchanged content via the hash) and `embed_memory(memory_id, embedder)` (best effort).
-- [ ] S12a-09 `memory reindex --vectors` (progress output, summary of embedded and failed counts) and best-effort embedding after `memory add` and `/remember` in hybrid mode, with a hint to run reindex if it fails.
-- [ ] S12a-10 Add `tests/fakes.py` with a deterministic `FakeEmbedder`. It maps words to dimensions through a small concept table, so synonyms such as "car" and "automobile" land close together.
-- [ ] S12a-11 `RANKS`: add `storage.vectors` and `semantic`. Regenerate the schema, storage-operations and CLI snapshots, and read the diffs.
-- [ ] S12a-12 Tests: pack and unpack round trip and byte order, normalization, both triggers, model change invalidates vectors, missing-vector listing, reindex is idempotent, embedder error messages, dimension mismatch guard.
+- [x] S12a-01 Branch from `main`. Run `amco eval run --save pre-sprint-12`.
+- [x] S12a-02 `config.py`: `embed_model_name()` (`AMCO_EMBED_MODEL`), `retrieval_mode()` (`AMCO_RETRIEVAL_MODE`, values `fts` or `hybrid`, invalid becomes `fts`), `embed_batch_size()` (`AMCO_EMBED_BATCH`), plus defaults.
+- [x] S12a-03 `models/base.py`: add the `Embedder` protocol (`name`, `embed(texts) -> list[list[float]]`). `ChatModel` stays untouched. Signature is embed(texts, *, query=False).
+- [x] S12a-04 `models/ollama_embed.py`: `OllamaEmbedder` with batching, a timeout from config, and `ModelError` messages that mirror the chat adapter ("Cannot connect to Ollama at ...", "Embedding model 'x' was not found. Run: ollama pull x", unexpected format). Keep `httpx` confined to the `models` package. One request per call (E8).
+- [x] S12a-05 `models/__init__.py`: `get_embedder()` using the same provider setting, and update `__all__` and the models contract test.
+- [x] S12a-06 Migration 3: create `memory_vectors(memory_id INTEGER PRIMARY KEY, model TEXT NOT NULL, dim INTEGER NOT NULL, vector BLOB NOT NULL, content_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)` and two triggers: delete the vector after a memory is deleted, and after its `content` is updated.
+- [x] S12a-07 `storage/vectors.py`: `pack` and `unpack` (explicit little-endian float32), `normalize`, `upsert_vector`, `memories_missing_vectors(model)`, `vector_candidates(query_vec, pool, model)` (active memories only, with a `vector_score`), `vector_stats()`, and a guard against dimension mismatches. Split into vecmath.py and vectors.py; upsert_vector became upsert_vectors.
+- [x] S12a-08 `src/amco/semantic.py`: `embed_missing(embedder, db_path, progress=None)` (batched, skips unchanged content via the hash) and `embed_memory(memory_id, embedder)` (best effort).
+- [x] S12a-09 `memory reindex --vectors` (progress output, summary of embedded and failed counts) and best-effort embedding after `memory add` and `/remember` in hybrid mode, with a hint to run reindex if it fails. Also embeds on memory update --content and on /summary
+- [x] S12a-10 Add `tests/fakes.py` with a deterministic `FakeEmbedder`. It maps words to dimensions through a small concept table, so synonyms such as "car" and "automobile" land close together.
+- [x] S12a-11 `RANKS`: add `storage.vectors` and `semantic`. Regenerate the schema, storage-operations and CLI snapshots, and read the diffs.
+- [x] S12a-12 Tests: pack and unpack round trip and byte order, normalization, both triggers, model change invalidates vectors, missing-vector listing, reindex is idempotent, embedder error messages, dimension mismatch guard.
+- [x] S12a-13 amco memory vectors [--query] [--limit]: coverage stats and a semantic-match preview.
 
 **Acceptance (12a):** vectors are created, stored and rebuilt on demand, stale vectors never survive an edit or delete, and nothing changes in default (`fts`) behavior. Eval results equal `pre-sprint-12`.
+
 
 ### Sprint 12b: Hybrid retrieval and measurement
 
 **Branch:** `sprint-12b`
 
-- [ ] S12b-01 Add `src/amco/retrieval.py` with a `RetrievalOptions` dataclass (`mode`, `db_path`, `weights`, `pool`, `rrf_k`). It subsumes the Sprint 10 `db_path` argument.
-- [ ] S12b-02 `retrieval.candidates(analysis, options)`: FTS candidates from `search_candidates`, vector candidates from `vector_candidates`, fused by RRF into one list with a positive `match_score`, deduplicated by memory ID. Then rank once with `rank_memories`. Never rank twice.
-- [ ] S12b-03 Add the weighted-sum fusion variant behind an option so the eval can compare the two.
-- [ ] S12b-04 `ame.retrieve` and `ame.prepare` take the options object and call `retrieval`. Update the engine seam (`engine.answer`) to pass options through.
-- [ ] S12b-05 Fallbacks: embedder unreachable, model not pulled, no vectors yet, dimension mismatch. Each falls back to FTS and adds a note.
-- [ ] S12b-06 `ContextReport`: add `mode`, `embed_ms` and `notes` (all with defaults). `/why` prints the mode used and any fallback reason.
-- [ ] S12b-07 `eval run --mode fts|hybrid` and `--embed-model`. The runner embeds the temp database with the real embedder (or an injected one for tests) and records the embed model name in run metadata. `compare` shows the mode difference.
-- [ ] S12b-08 Check the paraphrase fixtures are not coincidentally lexical. Add more if the subset is under 8 queries.
-- [ ] S12b-09 Run `amco eval compare fts-baseline hybrid` and apply the ship rule from section 5. Record the tolerance, the numbers and the decision. Set the default mode accordingly (`hybrid` default only if it clearly passes; otherwise keep `fts` default and `hybrid` opt-in). Compare against \benchmarks/fts-baseline-0.6.json` (candidate hits 27/38, MRR 0.711). The 10 paraphrase queries are 0/10 under FTS5, so the “visible gain on the paraphrase subset” has a measured floor.`
-- [ ] S12b-10 Tests with `FakeEmbedder`: RRF arithmetic, fusion dedupe, a paraphrase found only by hybrid, fallback matrix, `/why` output, eval in both modes.
+Design decisions:
+- **B1 Similarity floor.** A vector search always returns its top N, even for unrelated queries. Without a floor, hybrid would add junk to every query. `min_vector_score` (cosine) drops weak semantic matches before fusion. Provisional default 0.35, calibrated in S12b-09.
+- **B2 No retrieval -> ame import.** `retrieval.find_candidates(query, limit, history, options)` takes plain values, not `TaskAnalysis`, so `retrieval` ranks below `ame`.
+- **B3 Rank once.** Fusion produces one list with a positive `match_score`; `rank_memories` runs once on it.
+- **B4 fts mode is byte-identical.** Same `search_candidates` call and same ranking, so snapshots and the baseline do not move.
+- **B5 Fallbacks are explicit.** Embedder unreachable, no vectors for the model, dimension mismatch -> full-text results plus a note. Partial coverage stays hybrid plus a note.
+- **B6 Eval never silently falls back.** A hybrid eval run raises `RunError` if any retrieving query fell back or if embedding the benchmark failed.
+- **B7 Eval does not read the retrieval mode from the environment.** `amco eval run` is `fts` unless `--mode hybrid` is given.
+- **B8 Query embedding has its own short timeout** (default 20 s), so a hung server cannot freeze a chat turn for 120 s.
 
-**Acceptance (12b):** `hybrid` returns results, falls back to `fts` when the embedder is down, the eval reports both modes on the same fixtures, and the ship rule outcome is written down.
+Tasks:
+- [ ] S12b-01 `config.py`: retrieval_fusion, rrf_k, vector_min_score, embed_query_timeout_seconds.
+- [ ] S12b-02 `fusion.py` (pure): `fuse_rrf`, `fuse_weighted`.
+- [ ] S12b-03 `storage/vectors.py`: `vector_coverage`.
+- [ ] S12b-04 `retrieval.py`: `RetrievalOptions`, `RetrievalResult`, `find_candidates` with fallbacks and notes.
+- [ ] S12b-05 `ame.retrieve`, `retrieve_full` and `prepare` take options; `engine.answer` passes them through; `ContextReport` gains mode, embed_ms, notes; `/why` prints them.
+- [ ] S12b-06 Evaluation: `run_suite(options=...)`, run metadata records embed model and fusion settings, `compare` shows them, `eval run --mode --embed-model --min-vector-score --fusion`.
+- [ ] S12b-07 Paraphrase subset check: satisfied by the 10b guard (10 queries, test enforced); fixtures stay frozen.
+- [ ] S12b-08 Tests with `FakeEmbedder` (RRF arithmetic, dedupe, paraphrase found only by hybrid, fallback matrix, /why, eval in both modes).
+- [ ] S12b-09 Calibration sweep and ship decision against `benchmarks/release-0.6.0.json`. Record floor, fusion, numbers and decision.
+
+Acceptance (12b): hybrid returns results, falls back to fts when the embedder is down, the eval reports both modes on the same fixtures, the ship-rule outcome is written down, and fts results equal `pre-sprint-12b`.
 
 ### Sprint 12c: Reliability and performance (reserve; use only what is needed)
 
@@ -803,6 +823,8 @@ Criteria 1, 2, 3, 5 and 6 were closed by Sprint 11a. Criterion 4 was closed by S
 | Contract snapshots regenerated carelessly | Real regressions hidden | Read every snapshot diff, regenerate only in the causing sprint |
 | Pure-Python vector scan too slow at scale | Slow chat in hybrid mode | Measure in 12c, document supported scale, vector extension planned for 1.1 |
 | Scope creep from the deferred list | 1.0 slips | Deferred items need a recorded decision to return |
+| Hybrid adds noise (vector search has no natural cutoff) | False inclusion rises, prompts fill with junk | Similarity floor calibrated on the benchmark; eval reports false inclusion; default stays fts unless the ship rule clearly passes |
+| Embedding service latency and model swapping next to the chat model | Slow chat turns | Short query timeout, fallback to fts, measured in 12c |
 
 ---
 
@@ -852,3 +874,13 @@ Criteria 1, 2, 3, 5 and 6 were closed by Sprint 11a. Criterion 4 was closed by S
 | 2026-11-30 | Sprint 11b delivered; branch renamed `sprint-11b-model-drafted-summaries` | The lifecycle half of 11b moved into 11a, so the old name was wrong |
 | 2026-11-30 | K18 to K22 added | Draft confidence, approval flow, entry point, coverage reporting, known limit |
 | 2026-11-30 | v0.6.0 released | Release criteria met: baseline recorded, schema versioned, migrations safe, LTM works and its movement rules are tested |
+| 2026-12-09 | v0.7 embedding model set to Qwen3-Embedding-0.6B; no reranker; FTS5 stays as fallback | User decision |
+| 2026-12-09 | License is MIT; new files carry the MIT SPDX header | User decision |
+| 2026-12-09 | Embedder.embed gained a query flag | Qwen3-Embedding is instruction-aware |
+| 2026-12-09 | Adapter makes one request per call; batching moved to semantic | Per-batch commits and abort need the caller's view |
+| 2026-12-09 | storage/vecmath.py split from storage/vectors.py | One job per module |
+| 2026-12-09 | amco memory vectors added to 12a | A demonstrable sprint |
+| 2026-12-09 | Tests moved to <area>_tests/ with importlib import mode | User decision |
+| 2026-12-09 | Sprint 12a merged | Embedder, vector store, reindex --vectors, hybrid-mode write hooks |
+| 2026-12-09 | 12b design: similarity floor, fixed fallback rules, eval never silently falls back, query timeout | Problems found in the 12a review (PROGRESS.md) |
+| 2026-12-09 | 12b comparison baseline changed to benchmarks/release-0.6.0.json | fts-baseline-0.6.json has 47 queries and is outdated |

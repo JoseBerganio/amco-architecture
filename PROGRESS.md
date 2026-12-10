@@ -3,7 +3,7 @@
 Record of each sprint on the road from v0.5.0 to v1.0.0: what was added, changed, fixed and tested, and what comes next.
 
 Plan: `SPRINT.md` (local). Earlier history (Sprints 1 to 9, releases 0.1 to 0.5): `DEV_PROGRESS.md` (legacy, frozen, never edited again).
-Last updated: 2026-11-30
+Last updated: 2026-12-09.
 
 ## How to use this file
 
@@ -22,7 +22,9 @@ Last updated: 2026-11-30
 | 0.6 | 11a | Real LTM: data model, chat commands, retrieval, CLI, LTM fixtures | Done |
 | 0.6 | 11b | Model-drafted summaries (`/summarize`) | Done |
 | 0.6 | Release | v0.6.0 | Done |
-| 0.7 | 12 (12a, 12b, 12c), 13 | Embeddings, hybrid retrieval, tuning | Not started |
+| 0.7 | 12a | Embedder and vector store | Done |
+| 0.7 | 12b | Hybrid retrieval and measurement | In progress |
+| 0.7 | 12c, 13 | Reliability and performance; ranking, follow-ups, classifier | Not started |
 | 0.8 | 14, 15 | Capture inbox and screening | Not started |
 | 0.9 | 16, 17 | Conflicts and maintenance | Not started |
 | 1.0 | 18 | Release | Not started |
@@ -540,3 +542,69 @@ Sprints 10a, 10b, 11a and 11b conclude the 0.6.0 release: measurable retrieval, 
 - **Release benchmark** (`benchmarks/release-0.6.0.json`, 55 queries, k=5, FTS5): candidate hits `<fill>`, selected hits `<fill>`, 0 flips against `fts-baseline-0.6-ltm.json`.
 - **Release checklist:** all sprints merged and CI green on `main`; criteria met; eval saved and compared; upgrade tested on a copy of a real database; version bumped in both files; tag and release notes.
 - **Known limits carried into 0.7:** paraphrase queries all miss (words, not meaning); BM25 length effect on long summaries; drafted summaries cost 0.03 in ranking; `/remember` and fact `memory add` have no size check; overlapping `/summarize` calls.
+
+---
+
+## Sprint 12a — Embedder and vector store
+
+### Version and sprint
+
+- **Version:** 0.7 series
+- **Sprint:** 12a (first part of Sprint 12)
+- **Branch:** `sprint-12a`
+- **Status:** Done. Merged to `main`; CI green on all four combinations.
+- **Depends on:** v0.6.0
+
+### Goal
+
+Add the embedding foundation behind a setting without changing default retrieval: an embedder adapter for Qwen3-Embedding-0.6B, a vector store that cannot go stale, batched resumable embedding, and a way to see it work.
+
+### Added
+
+- `config.py`: `embed_model_name()` (`AMCO_EMBED_MODEL`, default `qwen3-embedding:0.6b`), `retrieval_mode()` (`AMCO_RETRIEVAL_MODE`, `fts` or `hybrid`), `embed_batch_size()`, `embed_timeout_seconds()`, `embed_query_instruction()`.
+- `models/base.py`: the `Embedder` protocol, `embed(texts, *, query=False)`. `models/ollama_embed.py`: `OllamaEmbedder` (`/api/embed`, one request per call, Qwen3 query instruction format, `ModelError` messages that mirror the chat adapter). `get_embedder()` and `EMBED_PROVIDERS` in `models/__init__.py`.
+- Migration 3 (schema version 3): `memory_vectors` plus triggers that delete a vector when its memory is deleted or its content changes.
+- `storage/vecmath.py` (pure): explicit little-endian float32 pack and unpack, normalize, dot, content hash, `VectorError`.
+- `storage/vectors.py`: `upsert_vectors` (validates all vectors first; refuses a vector whose text no longer equals the memory), `memories_missing_vectors`, `vector_candidates` (active memories, same model and dimension, no cutoff), `vector_stats`.
+- `semantic.py`: `embed_missing` (batched, per-batch commit, stops on a model failure and reports it, resumable) and `embed_memory` (best effort).
+- `amco memory reindex --vectors`, `amco memory vectors [--query TEXT] [--limit N]`.
+- In hybrid mode, `memory add`, `memory update --content`, `/remember` and `/summary` embed best effort; a down embedder never blocks a save.
+- Test layout: `tests/conftest.py` (`clean_env`), `tests/support/fakes.py` (`FakeEmbedder`), `--import-mode=importlib`, folders `config_tests`, `models_tests`, `storage_tests`, `semantic_tests`, `cli_tests`, `contract_tests`.
+
+### Changed
+
+- `pyproject.toml` pytest settings (importlib mode, `tests` on `pythonpath`).
+- `storage/__init__.py`, `cli/memory.py`, `cli/chat.py` (hooks), `tests/test_architecture.py` (RANKS: `storage.vecmath`, `storage.vectors`, `semantic`), `tests/test_contract_cli.py` (command list gains `vectors`).
+- Snapshots regenerated on purpose and diffs read: schema (new table, two triggers), storage operations (`connect_fresh` only), CLI tree (`reindex --vectors`, `vectors`).
+- Unchanged on purpose: all retrieval behavior. `AMCO_RETRIEVAL_MODE=hybrid` only enables write-time embedding in 12a. Eval results equal `pre-sprint-12`.
+
+### Fixed
+
+- Nothing in shipped code.
+
+### Tests
+
+New: `config_tests/test_embed_config`, `models_tests/test_ollama_embed`, `storage_tests/test_vecmath`, `storage_tests/test_migration_vectors`, `storage_tests/test_vectors`, `semantic_tests/test_semantic`, `cli_tests/test_cli_vectors`, `contract_tests/test_surface_v07`.
+Passing test count at the end of 12a: `<N>`.
+
+### Results
+
+Real-model demo (Qwen3-Embedding-0.6B, 1024 dims): `<fill: the two paraphrase queries, the memory that came out on top, its cosine, and the cosine of the runner-up>`.
+
+### Acceptance Criteria
+
+- [x] Vectors are created, stored and rebuilt on demand.
+- [x] A content edit or a delete removes the vector (triggers); a stale write is refused.
+- [x] Default `fts` behavior is unchanged; eval equals `pre-sprint-12`.
+- [x] A down embedder never breaks a save.
+- [x] Snapshots regenerated deliberately with diffs reviewed.
+- [x] Tests pass without Ollama; CI green on all four combinations.
+- [ ] Real-model demo recorded above.
+
+### Decisions made in this sprint
+
+Qwen3-Embedding through Ollama; asymmetric query flag; one request per call; every memory embedded, content only; race-safe upsert; vecmath/vectors split; `<area>_tests/` layout; MIT headers on new files.
+
+### What's Next
+
+Sprint 12b (see below), starting with the 12a follow-ups listed in "Problems and pushbacks".
