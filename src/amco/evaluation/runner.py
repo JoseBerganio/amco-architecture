@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Run fixture queries through the real AME pipeline and score them.
 
 The model is never called and ame.finish() is never called, so use_count stays
@@ -11,6 +14,7 @@ import tempfile
 from collections.abc import Collection, Sequence
 from datetime import datetime
 from pathlib import Path
+from dataclasses import replace
 
 from .. import ame
 from ..working import WorkingMemory
@@ -20,6 +24,10 @@ from .fixture_types import KNOWN_TAGS, FixtureQuery, FixtureSet
 from .fixtures import fixture_hash
 from .results import Observation, QueryResult, SuiteResult
 from .scoring import score_query
+from ..models import get_embedder
+from ..retrieval import RetrievalOptions
+from ..semantic import embed_missing
+from .run_record import RunError
 
 DEFAULT_K = 5  # matches ame.DEFAULT_DEPTH (a test enforces it)
 
@@ -76,15 +84,35 @@ def _observe(report, key_by_id: dict[int, str]) -> Observation:
 
 
 def run_query(
-    query: FixtureQuery, db_path: Path, key_by_id: dict[int, str], k: int
+    query: FixtureQuery,
+    db_path: Path,
+    key_by_id: dict[int, str],
+    k: int,
+    options: RetrievalOptions | None = None,
 ) -> QueryResult:
-    """One query with a fresh Working Memory seeded from the fixture."""
+    """One query with a fresh Working Memory seeded from the fixture.
+
+    A hybrid run that silently fell back to full-text search would measure the wrong
+    thing, so that is an error, not a result.
+    """
+    opts = (
+        replace(options, db_path=db_path)
+        if options is not None
+        else RetrievalOptions(mode="fts", db_path=db_path)
+    )
     working = WorkingMemory()
     for turn in query.turns:
         working.add(turn.role, turn.content)
     working.set_task(query.task)
-    prepared = ame.prepare(query.query, working, db_path=db_path)
-    return score_query(query, _observe(prepared.report, key_by_id), k)
+    prepared = ame.prepare(query.query, working, options=opts)
+    report = prepared.report
+    if opts.mode == "hybrid" and report.analysis.needs_retrieval and report.mode != "hybrid":
+        reason = "; ".join(report.notes) or "unknown reason"
+        raise RunError(
+            f"Query '{query.id}' fell back to full-text search, so this run would not "
+            f"measure hybrid retrieval: {reason}"
+        )
+    return score_query(query, _observe(report, key_by_id), k)
 
 
 def _run_at(
@@ -93,10 +121,22 @@ def _run_at(
     path: Path,
     k: int,
     now: datetime | None,
+    options: RetrievalOptions | None,
 ) -> SuiteResult:
-    key_to_id = build_database(fixtures, path, now) # always ALL memories, even with a tag filter
+    key_to_id = build_database(fixtures, path, now)  # always ALL memories, even with a tag filter
     key_by_id = {memory_id: key for key, memory_id in key_to_id.items()}
-    results = [run_query(q, path, key_by_id, k) for q in queries]
+    opts = options if options is not None else RetrievalOptions(mode="fts")
+    if opts.mode == "hybrid":
+        embedder = opts.embedder or get_embedder()
+        embedded = embed_missing(embedder, db_path=path)
+        if embedded.error or embedded.remaining:
+            raise RunError(
+                f"Could not embed the benchmark memories ({embedded.embedded} of "
+                f"{embedded.total} done): {embedded.error or 'content changed during the run'}"
+            )
+        opts = replace(opts, embedder=embedder)
+    opts = replace(opts, db_path=path)
+    results = [run_query(q, path, key_by_id, k, opts) for q in queries]
     return build_suite_result(fixtures.name, fixture_hash(fixtures), k, results)
 
 
@@ -106,16 +146,20 @@ def run_suite(
     db_path: Path | str | None = None,
     tags: Collection[str] | str | None = None,
     now: datetime | None = None,
+    options: RetrievalOptions | None = None,
 ) -> SuiteResult:
     """Build a database from the fixtures, run the queries, score and summarize.
 
     db_path=None uses a temporary database that is deleted afterwards. With a path,
     the database is built there (it must be absent or empty) and kept for inspection.
     `tags` filters queries only; every memory is always built.
+    `options=None` means plain full-text retrieval: the environment is NOT consulted,
+    so AMCO_RETRIEVAL_MODE can never change a benchmark by accident. Hybrid options
+    embed the benchmark memories first (with options.embedder, or the configured one).
     """
     _check_k(k)
     queries = select_queries(fixtures, tags)
     if db_path is not None:
-        return _run_at(fixtures, queries, Path(db_path), k, now)
+        return _run_at(fixtures, queries, Path(db_path), k, now, options)
     with tempfile.TemporaryDirectory(prefix="amco-eval-", ignore_cleanup_errors=True) as folder:
-        return _run_at(fixtures, queries, Path(folder) / "eval.sqlite3", k, now)
+        return _run_at(fixtures, queries, Path(folder) / "eval.sqlite3", k, now, options)

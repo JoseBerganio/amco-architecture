@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Types for a saved evaluation run. Data only."""
 
 from __future__ import annotations
@@ -30,6 +33,11 @@ class RunMeta:
     amco_variables: tuple[str, ...]     # names of AMCO_* settings that were set
     created_at: str                     # UTC, e.g. 2026-11-13T01:30:00Z
     note: str | None = None             # free text, for example a git commit or a purpose
+    embed_model: str | None = None      # hybrid runs only
+    fusion: str | None = None           # "rrf" or "weighted" (hybrid runs only)
+    rrf_k: int | None = None            # rrf runs only
+    vector_weight: float | None = None  # weighted runs only
+    min_vector_score: float | None = None  # hybrid runs only
 
 
 @dataclass(frozen=True)

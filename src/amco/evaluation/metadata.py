@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Describe the conditions of a run so a saved result can be reproduced and compared fairly.
 
 Every setting is read through amco.config, the only module allowed to read the environment.
@@ -19,6 +22,7 @@ from ..config import (
     ranking_weight_settings,
     set_amco_variables,
 )
+from ..retrieval import RetrievalOptions
 from .run_record import RunMeta
 
 _WEIGHT_NAMES = ("relevance", "confidence", "freshness", "usefulness")
@@ -42,8 +46,13 @@ def collect_meta(
     tags: Collection[str] | str | None = None,
     note: str | None = None,
     now: datetime | None = None,
+    retrieval: RetrievalOptions | None = None,
+    embed_model: str | None = None,
 ) -> RunMeta:
-    """Snapshot the current settings. A naive `now` is taken to be UTC."""
+    """Snapshot the current settings. A naive `now` is taken to be UTC.
+
+    With `retrieval`, its mode wins and the hybrid settings are recorded.
+    """
     moment = now or datetime.now(timezone.utc)
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=timezone.utc)
@@ -51,6 +60,9 @@ def collect_meta(
         tag_filter: tuple[str, ...] = (tags,)
     else:
         tag_filter = tuple(sorted(tags or ()))
+    if retrieval is not None:
+        mode = retrieval.mode
+    hybrid = retrieval is not None and retrieval.mode == "hybrid"
     limit, reserved, memory_cap = context_settings()
     min_terms, turns = followup_settings()
     return RunMeta(
@@ -73,4 +85,9 @@ def collect_meta(
         amco_variables=set_amco_variables(),
         created_at=moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         note=note,
+        embed_model=embed_model if hybrid else None,
+        fusion=retrieval.fusion if hybrid else None,
+        rrf_k=retrieval.rrf_k if hybrid and retrieval.fusion == "rrf" else None,
+        vector_weight=retrieval.vector_weight if hybrid and retrieval.fusion == "weighted" else None,
+        min_vector_score=retrieval.min_vector_score if hybrid else None,
     )

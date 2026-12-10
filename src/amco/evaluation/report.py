@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Rich renderings of runs, comparisons and run lists.
 
 Builders return Rich renderables and never print, so tests can render them to a string.
@@ -62,12 +65,15 @@ def _row(table: Table, *cells: object) -> None:
 
 def _header(run: SavedRun, name: str | None) -> list[Text]:
     m, s = run.meta, run.suite
+    mode = m.mode
+    if m.mode == "hybrid":
+        mode += f" [{m.fusion}, min cosine {m.min_vector_score}, {m.embed_model}]"
     filtered = f", tags: {', '.join(m.tags)}" if m.tags else ""
     lines = [
         Text(f"Run: {name or '(unsaved)'}", style="bold"),
         Text(
             f"Fixtures: {s.fixture_name} (hash {s.fixture_hash[:12]}), "
-            f"{s.overall.queries} queries, k={s.k}, mode={m.mode}{filtered}"
+            f"{s.overall.queries} queries, k={s.k}, mode={mode}{filtered}"
         ),
         Text(
             f"AMCO {m.amco_version}, Python {m.python}, SQLite {m.sqlite_version} "

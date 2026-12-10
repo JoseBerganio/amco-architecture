@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Turn a SavedRun into JSON text and back. Pure: no files.
 
 Only per-query results are stored. Summaries are recomputed on load, so a saved
@@ -129,6 +132,11 @@ def _meta_from(d: dict) -> RunMeta:
         amco_variables=tuple(_seq(d["amco_variables"], "amco_variables")),
         created_at=d["created_at"],
         note=d.get("note"),
+        embed_model=d.get("embed_model"),
+        fusion=d.get("fusion"),
+        rrf_k=d.get("rrf_k"),
+        vector_weight=d.get("vector_weight"),
+        min_vector_score=d.get("min_vector_score"),
     )
 
 
