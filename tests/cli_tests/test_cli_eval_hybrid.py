@@ -39,7 +39,8 @@ def _wide_console(monkeypatch):
 
 
 def _plain(text: str) -> str:
-    return " ".join(_ANSI_RE.sub("", text).split())
+    no_ansi = _ANSI_RE.sub("", text).replace("│", " ")
+    return " ".join(no_ansi.split())
 
 def _run(tmp_path: Path, *args: str):
     fixtures = tmp_path / "tiny.json"
