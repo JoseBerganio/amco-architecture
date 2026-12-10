@@ -11,6 +11,7 @@ ROOT = Path(amco.__file__).parent
 # (imports within the same group, such as cli -> cli or models -> models, are fine).
 RANKS = {
     "config": 0,
+    "fusion": 1,
     "ranking": 1,
     "working": 1,
     "models": 1,
