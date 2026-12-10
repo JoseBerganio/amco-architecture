@@ -126,3 +126,17 @@ def vector_stats(model: str | None = None, db_path: Path | None = None) -> Vecto
         models=tuple((g[0], g[1], g[2]) for g in groups),
         missing=missing,
     )
+    
+@dataclass(frozen=True)
+class VectorCoverage:
+    memories: int
+    dims: dict[int, int]  # dimension -> number of vectors stored for the model
+    
+def vector_coverage(model: str, db_path: Path | None = None) -> VectorCoverage:
+    """How many memories exist and how many vectors the model has, per dimension."""
+    with session(db_path) as conn:
+        memories = conn.execute("SELECT COUNT(*) FROM memories").fetchone()[0]
+        rows = conn.execute(
+            "SELECT dim, COUNT(*) FROM memory_vectors WHERE model = ? GROUP BY dim", (model,)
+        ).fetchall()
+    return VectorCoverage(memories=memories, dims={row[0]: row[1] for row in rows})
