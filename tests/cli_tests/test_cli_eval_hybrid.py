@@ -12,6 +12,9 @@ import amco.cli.common as common
 from amco.cli import app
 from amco.evaluation import load_run_file
 from amco.models import ModelError
+import re
+
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 
 pytestmark = pytest.mark.usefixtures("clean_env")
 runner = CliRunner()
@@ -35,6 +38,9 @@ def _wide_console(monkeypatch):
     monkeypatch.setattr(common.err_console, "_width", 200)
 
 
+def _plain(text: str) -> str:
+    return " ".join(_ANSI_RE.sub("", text).split())
+
 def _run(tmp_path: Path, *args: str):
     fixtures = tmp_path / "tiny.json"
     fixtures.write_text(json.dumps(TINY), encoding="utf-8")
@@ -42,6 +48,8 @@ def _run(tmp_path: Path, *args: str):
         "AMCO_EVAL_DIR": str(tmp_path / "runs"),
         "AMCO_DB_PATH": str(tmp_path / "never.sqlite3"),
         "COLUMNS": "200",
+        "NO_COLOR": "1",
+        "TERM": "dumb",
     }
     return runner.invoke(app, ["eval", "run", "--fixtures", str(fixtures), *args], env=env)
 
@@ -75,8 +83,7 @@ def test_a_failing_embedder_gives_one_clear_line(tmp_path, monkeypatch):
 def test_hybrid_only_flags_are_refused_in_fts_mode(tmp_path):
     for flag, value in (("--embed-model", "x"), ("--min-vector-score", "0.4"), ("--fusion", "rrf")):
         result = _run(tmp_path, flag, value)
-        assert result.exit_code == 2 and "only applies with --mode hybrid" in result.output
-
+        assert result.exit_code == 2 and "only applies with --mode hybrid" in _plain(result.output)
 
 def test_an_unknown_mode_is_refused(tmp_path):
     result = _run(tmp_path, "--mode", "semantic")
