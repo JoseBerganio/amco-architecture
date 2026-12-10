@@ -425,15 +425,15 @@ Design decisions:
 - **B8 Query embedding has its own short timeout** (default 20 s), so a hung server cannot freeze a chat turn for 120 s.
 
 Tasks:
-- [ ] S12b-01 `config.py`: retrieval_fusion, rrf_k, vector_min_score, embed_query_timeout_seconds.
-- [ ] S12b-02 `fusion.py` (pure): `fuse_rrf`, `fuse_weighted`.
-- [ ] S12b-03 `storage/vectors.py`: `vector_coverage`.
-- [ ] S12b-04 `retrieval.py`: `RetrievalOptions`, `RetrievalResult`, `find_candidates` with fallbacks and notes.
-- [ ] S12b-05 `ame.retrieve`, `retrieve_full` and `prepare` take options; `engine.answer` passes them through; `ContextReport` gains mode, embed_ms, notes; `/why` prints them.
-- [ ] S12b-06 Evaluation: `run_suite(options=...)`, run metadata records embed model and fusion settings, `compare` shows them, `eval run --mode --embed-model --min-vector-score --fusion`.
-- [ ] S12b-07 Paraphrase subset check: satisfied by the 10b guard (10 queries, test enforced); fixtures stay frozen.
-- [ ] S12b-08 Tests with `FakeEmbedder` (RRF arithmetic, dedupe, paraphrase found only by hybrid, fallback matrix, /why, eval in both modes).
-- [ ] S12b-09 Calibration sweep and ship decision against `benchmarks/release-0.6.0.json`. Record floor, fusion, numbers and decision.
+- [x] S12b-01 `config.py`: retrieval_fusion, rrf_k, vector_min_score, embed_query_timeout_seconds.
+- [x] S12b-02 `fusion.py` (pure): `fuse_rrf`, `fuse_weighted`.
+- [x] S12b-03 `storage/vectors.py`: `vector_coverage`.
+- [x] S12b-04 `retrieval.py`: `RetrievalOptions`, `RetrievalResult`, `find_candidates` with fallbacks and notes.
+- [x] S12b-05 `ame.retrieve`, `retrieve_full` and `prepare` take options; `engine.answer` passes them through; `ContextReport` gains mode, embed_ms, notes; `/why` prints them.
+- [x] S12b-06 Evaluation: `run_suite(options=...)`, run metadata records embed model and fusion settings, `compare` shows them, `eval run --mode --embed-model --min-vector-score --fusion`.
+- [x] S12b-07 Paraphrase subset check: satisfied by the 10b guard (10 queries, test enforced); fixtures stay frozen.
+- [x] S12b-08 Tests with `FakeEmbedder` (RRF arithmetic, dedupe, paraphrase found only by hybrid, fallback matrix, /why, eval in both modes).
+- [x] S12b-09 Calibration sweep and ship decision against `benchmarks/release-0.6.0.json`. Record floor, fusion, numbers and decision.
 
 Acceptance (12b): hybrid returns results, falls back to fts when the embedder is down, the eval reports both modes on the same fixtures, the ship-rule outcome is written down, and fts results equal `pre-sprint-12b`.
 

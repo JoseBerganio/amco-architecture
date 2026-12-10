@@ -42,8 +42,8 @@ DEFAULT_RETRIEVAL_FUSION = "rrf"
 VALID_RETRIEVAL_FUSIONS = ("rrf", "weighted")
 DEFAULT_RRF_K = 60
 DEFAULT_VECTOR_WEIGHT = 0.5
-# Provisional. Calibrated against the benchmark in Sprint 12b, S12b-09.
-DEFAULT_VECTOR_MIN_SCORE = 0.35
+# Calibrated against benchmarks/release-0.6.0.json in Sprint 12b (S12b-09).
+DEFAULT_VECTOR_MIN_SCORE = 0.40
 
 def model_name() -> str:
     return os.getenv("AMCO_MODEL", DEFAULT_MODEL)
