@@ -8,6 +8,7 @@ from .ame import SYSTEM_PROMPT, format_memory  # noqa: F401  (public convenience
 # Aliased: test_shims_removed requires that engine no longer exposes `context_settings`.
 from .config import context_settings as _context_settings
 from .models import ChatModel, get_model
+from .retrieval import RetrievalOptions
 from .summaries import Draft, draft_input_budget, draft_summary, summary_limit
 from .working import WorkingMemory
 
@@ -26,6 +27,7 @@ def answer(
     query: str,
     working: WorkingMemory | None = None,
     model: ChatModel | None = None,
+    options: RetrievalOptions | None = None,
 ) -> tuple[str, list[dict]]:
     """Answer a query using stored memories and (optionally) Working Memory.
 
@@ -33,7 +35,7 @@ def answer(
     Without a `model`, the adapter selected by AMCO_PROVIDER is used.
     """
     working = working if working is not None else WorkingMemory()
-    prepared = ame.prepare(query, working)
+    prepared = ame.prepare(query, working, options=options)
     chat_model = model if model is not None else get_model()
     response = chat_model.chat(prepared.messages)
     # Only record usage and the turn after the model call succeeds.
