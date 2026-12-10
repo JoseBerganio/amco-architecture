@@ -32,6 +32,7 @@ RANKS = {
     "evaluation": 9,
     "engine": 9,
     "cli": 10,
+    "retrieval": 8,
 }
 TOP_LEVEL = {key.split(".")[0] for key in RANKS}
 
