@@ -10,6 +10,7 @@ from ..config import (
     embed_query_instruction,
     embed_timeout_seconds,
     ollama_url,
+    embed_query_timeout_seconds,
 )
 from .base import ModelError
 
@@ -45,9 +46,13 @@ def _parse(response: httpx.Response, expected: int) -> list[list[float]]:
 class OllamaEmbedder:
     """Embedding adapter for a local Ollama server (/api/embed)."""
 
+    def __init__(self, model: str | None = None) -> None:
+        """`model` overrides AMCO_EMBED_MODEL for this adapter (used by `eval run --embed-model`)."""
+        self._model = model.strip() if model and model.strip() else None
+
     @property
     def name(self) -> str:
-        return embed_model_name()
+        return self._model or embed_model_name()
 
     def embed(
         self, texts: list[str], *, query: bool = False, timeout: float | None = None
@@ -56,9 +61,9 @@ class OllamaEmbedder:
             return []
         inputs = [format_query(t) for t in texts] if query else list(texts)
         base_url = ollama_url()
-        model = embed_model_name()
+        model = self.name
         if timeout is None:
-            timeout = embed_timeout_seconds()
+            timeout = embed_query_timeout_seconds() if query else embed_timeout_seconds()
         try:
             response = httpx.post(
                 f"{base_url}/api/embed",

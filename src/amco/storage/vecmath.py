@@ -31,10 +31,12 @@ def normalize(vector: Sequence[float]) -> list[float]:
         raise VectorError("A vector cannot be empty.")
     if not all(math.isfinite(x) for x in values):
         raise VectorError("A vector cannot contain NaN or infinite values.")
-    norm = math.sqrt(sum(x * x for x in values))
-    if norm == 0.0:
+    scale = max(abs(x) for x in values)
+    if scale == 0.0:
         raise VectorError("A vector cannot have zero length.")
-    return [x / norm for x in values]
+    scaled = [x / scale for x in values]  # dividing first keeps the squares below from overflowing
+    norm = math.sqrt(sum(x * x for x in scaled))
+    return [x / norm for x in scaled]
 
 
 def pack(vector: Sequence[float]) -> bytes:

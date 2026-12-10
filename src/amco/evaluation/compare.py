@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Compare two saved runs. Pure: no files, no Rich."""
 
 from __future__ import annotations
@@ -163,7 +166,8 @@ _VIEWS: tuple[tuple[str, Callable[[QueryResult], bool | None]], ...] = (
 _SETTING_FIELDS = (
     "amco_version", "python", "platform", "sqlite_version", "fts5", "mode",
     "ranking_weights", "half_life_days", "context", "followup", "retrieval",
-    "tags", "amco_variables",
+    "tags", "amco_variables", "embed_model", "fusion", "rrf_k", "vector_weight", 
+    "min_vector_score",
 )
 
 

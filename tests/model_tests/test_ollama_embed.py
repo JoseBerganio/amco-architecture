@@ -60,7 +60,7 @@ def test_queries_get_the_instruction_and_documents_do_not(monkeypatch):
 def test_settings_change_the_request(monkeypatch):
     monkeypatch.setenv("AMCO_EMBED_MODEL", "other")
     monkeypatch.setenv("AMCO_OLLAMA_URL", "http://example.test:9999/")
-    monkeypatch.setenv("AMCO_EMBED_TIMEOUT_SECONDS", "7")
+    monkeypatch.setenv("AMCO_EMBED_QUERY_TIMEOUT_SECONDS", "7")
     monkeypatch.setenv("AMCO_EMBED_QUERY_INSTRUCTION", "Find it")
     captured: dict = {}
     _patch_post(monkeypatch, _ok([[1.0]]), captured)

@@ -36,6 +36,8 @@ from .vectors import (
     upsert_vectors,
     vector_candidates,
     vector_stats,
+    VectorCoverage,
+    vector_coverage,
 )
 
 __all__ = [
@@ -74,5 +76,7 @@ __all__ = [
     "memories_missing_vectors", 
     "upsert_vectors", 
     "vector_candidates", 
-    "vector_stats"
+    "VectorCoverage",
+    "vector_coverage",
+    "vector_stats",
 ]

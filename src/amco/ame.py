@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 import sqlite3
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .config import context_settings, followup_settings
@@ -21,11 +21,11 @@ from .storage import (
     extract_terms,
     normalize_content,
     record_usage,
-    search_memories,
     term_similarity,
 )
 
 from .summaries import period_label
+from .retrieval import RetrievalOptions, RetrievalResult, find_candidates
 
 from .working import WorkingMemory, estimate_tokens
 
@@ -90,6 +90,9 @@ class ContextReport:
     retrieval_ms: float
     total_ms: float
     selected_kinds: list[tuple[int, str]] = field(default_factory=list)
+    mode: str = "fts"
+    embed_ms: float = 0.0
+    notes: list[str] = field(default_factory=list)
 
     def lines(self) -> list[str]:
         a = self.analysis
@@ -100,6 +103,9 @@ class ContextReport:
         if a.borrowed_context:
             text = a.retrieval_query
             out.append(f"Search text: {text if len(text) <= 120 else text[:117] + '...'}")
+        if self.mode == "hybrid":
+            out.append(f"Retrieval: hybrid (query embedding {self.embed_ms:.0f} ms)")
+        out.extend(f"Note: {note}" for note in self.notes)
         out.append(
             "Candidates: "
             + (", ".join(f"#{i} ({s:.2f})" for i, s in self.candidates) or "none")
@@ -187,17 +193,39 @@ def analyze_task(query: str, working: WorkingMemory) -> TaskAnalysis:
 # --- Stage 2: retrieval -----------------------------------------------------
 
 
-def retrieve(analysis: TaskAnalysis, db_path: Path | None = None) -> list[dict]:
+def _resolve_options(options: RetrievalOptions | None, db_path: Path | None) -> RetrievalOptions:
+    """No options means the AMCO_* settings. A db_path only fills a gap, it never overrides."""
+    base = options if options is not None else RetrievalOptions.from_config()
+    if db_path is not None and base.db_path is None:
+        base = replace(base, db_path=db_path)
+    return base
+
+
+def retrieve_full(
+    analysis: TaskAnalysis,
+    db_path: Path | None = None,
+    options: RetrievalOptions | None = None,
+) -> RetrievalResult:
+    """Search memories for this request and report how (mode, timing, notes)."""
+    opts = _resolve_options(options, db_path)
+    if not analysis.needs_retrieval:
+        return RetrievalResult([], opts.mode, opts.mode)
+    return find_candidates(
+        analysis.retrieval_query,
+        analysis.limit + EXTRA_CANDIDATES,
+        analysis.wants_history,
+        opts,
+    )
+
+
+def retrieve(
+    analysis: TaskAnalysis,
+    db_path: Path | None = None,
+    options: RetrievalOptions | None = None,
+) -> list[dict]:
     """Search memories for this request. `db_path` is for the eval harness; None means
     the configured database."""
-    if not analysis.needs_retrieval:
-        return []
-    return search_memories(
-        analysis.retrieval_query,
-        limit=analysis.limit + EXTRA_CANDIDATES,
-        history=analysis.wants_history,
-        db_path=db_path,
-    )
+    return retrieve_full(analysis, db_path, options).memories
 
 
 # --- Stage 3: conflict handling ---------------------------------------------
@@ -280,7 +308,12 @@ def _system_content(task: str | None, memory_block: str, notes: list[str] | None
     return "\n\n".join(parts)
 
 
-def prepare(query: str, working: WorkingMemory, db_path: Path | None = None) -> PreparedContext:
+def prepare(
+    query: str,
+    working: WorkingMemory,
+    db_path: Path | None = None,
+    options: RetrievalOptions | None = None,
+) -> PreparedContext:
     """Run the pipeline up to (not including) the model call."""
     started = time.perf_counter()
     limit, reserved, memory_cap = context_settings()
@@ -289,7 +322,8 @@ def prepare(query: str, working: WorkingMemory, db_path: Path | None = None) -> 
     analysis = analyze_task(query, working)
 
     t0 = time.perf_counter()
-    candidates = retrieve(analysis, db_path)
+    retrieved = retrieve_full(analysis, db_path, options)
+    candidates = retrieved.memories
     retrieval_ms = (time.perf_counter() - t0) * 1000
 
     unique, skipped = resolve_duplicates(candidates)
@@ -341,6 +375,9 @@ def prepare(query: str, working: WorkingMemory, db_path: Path | None = None) -> 
         retrieval_ms=retrieval_ms,
         total_ms=(time.perf_counter() - started) * 1000,
         selected_kinds=[(m["id"], m.get("kind") or "fact") for m in selected],
+        mode=retrieved.mode,
+        embed_ms=retrieved.embed_ms,
+        notes=list(retrieved.notes),
     )
     working.last_report = report
     return PreparedContext(messages=messages, memories=selected, report=report)

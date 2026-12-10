@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """The `amco eval` command group: run the benchmark, compare saved runs, list them.
 
 Thin glue only. Running, scoring, saving, comparing and rendering all live in
@@ -35,6 +38,10 @@ from ..evaluation import (
     select_queries,
     write_run_file,
 )
+
+from ..models import ModelError, OllamaEmbedder, get_embedder
+from ..retrieval import MODES, RetrievalOptions
+
 from .common import console, err_console
 
 eval_app = typer.Typer(
@@ -76,6 +83,42 @@ def _preflight(save: Optional[str], out: Optional[Path], overwrite: bool) -> Non
     if out is not None:
         _refuse_existing(Path(out), "The output file", overwrite)
 
+def _retrieval_setup(
+    mode: str,
+    embed_model: Optional[str],
+    min_vector_score: Optional[float],
+    fusion: Optional[str],
+):
+    """Turn the retrieval flags into options (and the embedder, for hybrid)."""
+    mode = mode.strip().casefold()
+    if mode not in MODES:
+        raise typer.BadParameter(f"Unknown mode '{mode}'. Use fts or hybrid.", param_hint="--mode")
+    if mode == "fts":
+        extras = [
+            name
+            for name, value in (
+                ("--embed-model", embed_model),
+                ("--min-vector-score", min_vector_score),
+                ("--fusion", fusion),
+            )
+            if value is not None
+        ]
+        if extras:
+            raise typer.BadParameter(
+                f"{', '.join(extras)} only applies with --mode hybrid.", param_hint="--mode"
+            )
+        return RetrievalOptions(mode="fts"), None
+    overrides: dict = {}
+    if min_vector_score is not None:
+        overrides["min_vector_score"] = min_vector_score
+    if fusion is not None:
+        overrides["fusion"] = fusion.strip().casefold()
+    try:
+        embedder = OllamaEmbedder(model=embed_model) if embed_model else get_embedder()
+        options = RetrievalOptions.from_config(mode="hybrid", embedder=embedder, **overrides)
+    except (ModelError, ValueError) as exc:
+        raise RunError(str(exc)) from exc
+    return options, embedder
 
 @eval_app.command("run")
 @handle_eval_errors
@@ -113,6 +156,20 @@ def eval_run(
         None, "--min-mrr", min=0.0, max=1.0,
         help="Exit with code 1 if candidate MRR is below this.",
     ),
+    mode: str = typer.Option(
+        "fts", "--mode",
+        help="Retrieval mode: fts or hybrid (hybrid needs the embedding model in Ollama).",
+    ),
+    embed_model: Optional[str] = typer.Option(
+        None, "--embed-model", help="Embedding model for --mode hybrid (default: AMCO_EMBED_MODEL)."
+    ),
+    min_vector_score: Optional[float] = typer.Option(
+        None, "--min-vector-score", min=0.0, max=1.0,
+        help="Weakest cosine similarity a semantic match may have (hybrid only).",
+    ),
+    fusion: Optional[str] = typer.Option(
+        None, "--fusion", help="How to combine text and semantic results: rrf or weighted (hybrid only)."
+    ),
 ) -> None:
     """Run the benchmark through the real retrieval pipeline and report the results."""
     _preflight(save, out, overwrite)
@@ -122,9 +179,17 @@ def eval_run(
         select_queries(fixture_set, tags)
     except ValueError as exc:
         raise typer.BadParameter(str(exc), param_hint="--tag") from exc
+    
+    options, embedder = _retrieval_setup(mode, embed_model, min_vector_score, fusion)
 
-    suite = run_suite(fixture_set, k=k, tags=tags)
-    run = SavedRun(collect_meta(tags=tags, note=note), suite)
+    suite = run_suite(fixture_set, k=k, tags=tags, options=options)
+    run = SavedRun(
+        collect_meta(
+            tags=tags, note=note, retrieval=options,
+            embed_model=embedder.name if embedder is not None else None,
+        ),
+        suite,
+    )
 
     notices: list[str] = []
     if save is not None:  # saved before the gates, so a failing run is still recorded

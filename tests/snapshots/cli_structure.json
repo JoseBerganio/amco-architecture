@@ -789,6 +789,66 @@
               "max": 1.0,
               "is_flag": false,
               "help": "Exit with code 1 if candidate MRR is below this."
+            },
+            {
+              "kind": "option",
+              "name": "mode",
+              "opts": [
+                "--mode"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": "fts",
+              "type": "str",
+              "min": null,
+              "max": null,
+              "is_flag": false,
+              "help": "Retrieval mode: fts or hybrid (hybrid needs the embedding model in Ollama)."
+            },
+            {
+              "kind": "option",
+              "name": "embed_model",
+              "opts": [
+                "--embed-model"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "str",
+              "min": null,
+              "max": null,
+              "is_flag": false,
+              "help": "Embedding model for --mode hybrid (default: AMCO_EMBED_MODEL)."
+            },
+            {
+              "kind": "option",
+              "name": "min_vector_score",
+              "opts": [
+                "--min-vector-score"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "float range",
+              "min": 0.0,
+              "max": 1.0,
+              "is_flag": false,
+              "help": "Weakest cosine similarity a semantic match may have (hybrid only)."
+            },
+            {
+              "kind": "option",
+              "name": "fusion",
+              "opts": [
+                "--fusion"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "str",
+              "min": null,
+              "max": null,
+              "is_flag": false,
+              "help": "How to combine text and semantic results: rrf or weighted (hybrid only)."
             }
           ]
         },

@@ -11,6 +11,7 @@ ROOT = Path(amco.__file__).parent
 # (imports within the same group, such as cli -> cli or models -> models, are fine).
 RANKS = {
     "config": 0,
+    "fusion": 1,
     "ranking": 1,
     "working": 1,
     "models": 1,
@@ -26,11 +27,12 @@ RANKS = {
     "storage.vecmath": 2,
     "storage.vectors": 5,
     "storage": 7,  # the package __init__ (public surface)
-    "ame": 8,
+    "ame": 9,
     "lifecycle": 8,
-    "evaluation": 9,
-    "engine": 9,
-    "cli": 10,
+    "evaluation": 10,
+    "engine": 10,
+    "cli": 11,
+    "retrieval": 8,
 }
 TOP_LEVEL = {key.split(".")[0] for key in RANKS}
 

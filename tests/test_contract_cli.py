@@ -6,7 +6,7 @@ It reads the command objects by attribute only, so it works whether or not the
 installed Typer depends on a separate `click` package.
 
 Regenerate ONLY inside the sprint that changes the CLI, and read the diff first:  python tests/test_contract_cli.py
-Last regenerated in Sprint 12a (reindex --vectors and memory vectors);
+Last regenerated in Sprint 12b (hybrid retrieval and measurement);
 before that in Sprint 10b (the "eval" group)
 """
 

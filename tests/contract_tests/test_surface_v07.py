@@ -11,14 +11,19 @@ SURFACE = {
     "amco.config": [
         "embed_model_name", "retrieval_mode", "embed_batch_size",
         "embed_timeout_seconds", "embed_query_instruction",
-        "DEFAULT_EMBED_MODEL", "VALID_RETRIEVAL_MODES",
+        "DEFAULT_EMBED_MODEL", "VALID_RETRIEVAL_MODES", "embed_query_timeout_seconds", 
+        "retrieval_fusion", "rrf_k", "vector_min_score",
+        "DEFAULT_VECTOR_MIN_SCORE", "VALID_RETRIEVAL_FUSIONS",
     ],
+    "amco.retrieval": ["RetrievalOptions", "RetrievalResult", "find_candidates", "MODES", "FUSIONS"],
+    "amco.ame": ["retrieve_full"],
     "amco.models": ["Embedder", "OllamaEmbedder", "EMBED_PROVIDERS", "get_embedder"],
     "amco.models.base": ["Embedder"],
     "amco.models.ollama_embed": ["OllamaEmbedder", "format_query"],
     "amco.storage": [
         "VectorError", "VectorStats", "content_hash", "memories_missing_vectors",
-        "upsert_vectors", "vector_candidates", "vector_stats",
+        "upsert_vectors", "vector_candidates", "vector_stats", "VectorCoverage", 
+        "vector_coverage",
     ],
     "amco.storage.vecmath": ["VectorError", "content_hash", "normalize", "pack", "unpack", "dot"],
     "amco.storage.vectors": [
@@ -26,6 +31,7 @@ SURFACE = {
         "vector_candidates", "vector_stats",
     ],
     "amco.semantic": ["EmbedReport", "embed_missing", "embed_memory"],
+    
 }
 
 CASES = [(module, name) for module, names in SURFACE.items() for name in names]
