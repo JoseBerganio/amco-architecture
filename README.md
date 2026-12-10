@@ -213,7 +213,7 @@ See [PROGRESS.md](PROGRESS.md) for the 0.6 to 1.0 development log. [DEV_PROGRESS
 - Memories are never saved automatically; use `amco memory add` or `/remember`.
 - A 3B model may sometimes ignore or misuse retrieved memories. Use `/why` and the retrieved IDs shown after each answer to tell retrieval problems from model problems.
 - Only the Ollama adapter is implemented so far; the adapter interface is in place for others.
-- Retrieval quality is measured (`<fill>` of `<fill>` benchmark queries answered under full-text search; the 55-query benchmark may read 34 of 45 if every long-term query hits, so confirm it against your run), but all 10 paraphrase queries miss, because search matches words and not meaning. That is the target for embeddings in 0.7.
+- Retrieval quality is measured (**35 of 45** benchmark queries answered under full-text search; the 55-query benchmark may read 34 of 45 if every long-term query hits, so confirm it against your run), but all 10 paraphrase queries miss, because search matches words and not meaning. That is the target for embeddings in 0.7.
 - Backups are only made automatically before a schema upgrade. There are no export or import commands yet.
 - A long summary can rank below a short fact for the same words, because full-text ranking favours short documents. It has not been tuned yet.
 - A model-drafted summary is saved at confidence 0.8, and only the turns still in Working Memory can be summarized.
