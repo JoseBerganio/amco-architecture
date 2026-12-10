@@ -37,6 +37,13 @@ VALID_RETRIEVAL_MODES = ("fts", "hybrid")
 DEFAULT_EMBED_QUERY_INSTRUCTION = (
     "Given a question about a project, retrieve the stored memories that answer it"
 )
+DEFAULT_EMBED_QUERY_TIMEOUT_SECONDS = 20  # a chat turn must not wait 120 s for a hung embedder
+DEFAULT_RETRIEVAL_FUSION = "rrf"
+VALID_RETRIEVAL_FUSIONS = ("rrf", "weighted")
+DEFAULT_RRF_K = 60
+DEFAULT_VECTOR_WEIGHT = 0.5
+# Provisional. Calibrated against the benchmark in Sprint 12b, S12b-09.
+DEFAULT_VECTOR_MIN_SCORE = 0.35
 
 def model_name() -> str:
     return os.getenv("AMCO_MODEL", DEFAULT_MODEL)
@@ -156,3 +163,23 @@ def embed_query_instruction() -> str:
         os.getenv("AMCO_EMBED_QUERY_INSTRUCTION", "").strip()
         or DEFAULT_EMBED_QUERY_INSTRUCTION
     )
+    
+
+def embed_query_timeout_seconds() -> float:
+    return float(int_env("AMCO_EMBED_QUERY_TIMEOUT_SECONDS", DEFAULT_EMBED_QUERY_TIMEOUT_SECONDS))
+
+
+def retrieval_fusion() -> str:
+    """'rrf' or 'weighted' (AMCO_RETRIEVAL_FUSION). Anything else becomes 'rrf'."""
+    value = os.getenv("AMCO_RETRIEVAL_FUSION", "").strip().casefold()
+    return value if value in VALID_RETRIEVAL_FUSIONS else DEFAULT_RETRIEVAL_FUSION
+
+
+def rrf_k() -> int:
+    return int_env("AMCO_RRF_K", DEFAULT_RRF_K)
+
+
+def vector_min_score() -> float:
+    """The weakest cosine similarity a semantic match may have (0 to 1)."""
+    value = float_env("AMCO_VECTOR_MIN_SCORE", DEFAULT_VECTOR_MIN_SCORE)
+    return value if value <= 1.0 else DEFAULT_VECTOR_MIN_SCORE
