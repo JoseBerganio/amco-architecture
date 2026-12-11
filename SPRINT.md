@@ -1,7 +1,7 @@
 # AMCO Sprint Plan: v0.6 to v1.0
 
-Status: merged to main, CI green. Eval results equal pre-sprint-12.
-Last updated: 2026-12-09
+Status: in progress (v0.6.0 released; Sprints 12a and 12b merged; Sprint 12c in progress)
+Last updated: 2026-12-11
 Starting point: v0.5.0 (modular release, tagged)
 Target: v1.0.0
 
@@ -116,6 +116,7 @@ The 0.5.0 contract tests pin the CLI tree, the schema and the storage SQL to v0.
 - **Tuned weights and classifier (Sprint 13):** replace current defaults only if the benchmark improves on held-out queries, not only on the queries used for tuning.
 - **Capture, conflicts, maintenance:** judged by whether they work and are safe, with precision recorded. They always propose and never silently write or delete.
 - **Counting rule for every ship decision (decided in 10a):** judged by individual queries, with no more than 1 net query lost overall. Reports always show raw counts (for example `37/47`) next to any percentage. With 47 queries, one query is about 2 points, so percentages alone mislead.  
+- **Outcome (12b):** hybrid with RRF and a 0.40 cosine floor met the rule against `benchmarks/release-0.6.0.json`: candidate hits 45/45 (34/45 before), all ten paraphrase queries found, noise 1 of 10 (the known `chat-04` classifier miss). It ships optional; `fts` stays the default. The committed run is `benchmarks/hybrid-0.7.json`.
 
 ---
 
@@ -388,6 +389,9 @@ Criteria 1, 2, 3, 5 and 6 were closed by Sprint 11a. Criterion 4 was closed by S
 - **E9 What is embedded.** Every memory (including superseded and expired ones, so restore never leaves a hole), `content` only (not `category`; an experiment for Sprint 13).
 - **E10 Race-safe writes.** `upsert_vectors` re-checks that the embedded text still equals the memory's content before storing.
 - **E11 Module split.** Pure vector math in `storage/vecmath.py`, SQL in `storage/vectors.py`.
+**Outcome (12b):** hybrid with RRF and a 0.40 cosine floor met the rule against `benchmarks/release-0.6.0.json`: candidate hits 45/45 (34/45 before), all ten paraphrase queries found, noise 1 of 10 (the known `chat-04` classifier miss). It ships optional; `fts` stays the default. The committed run is `benchmarks/hybrid-0.7.json`.
+- **E12 Similarity floor.** `min_vector_score` is 0.40 (cosine). Sweep on the 55-query benchmark: 0.20 and 0.30 gave 7/10 and 4/10 false inclusions; 0.50 gave 0/10 but lost five paraphrase hits (para-02, 03, 04, 09, 10; 40/45); 0.40 gave 45/45 with 1/10 noise. RRF and weighted tied on hits at 0.40; RRF had the higher MRR (0.931 vs 0.926), so RRF stays the default.
+
 
 ### Sprint 12a: Embedder and vector store
 
@@ -411,7 +415,7 @@ Criteria 1, 2, 3, 5 and 6 were closed by Sprint 11a. Criterion 4 was closed by S
 
 
 ### Sprint 12b: Hybrid retrieval and measurement
-
+**Status:** merged to main, CI green. S12b-09 outcome: floor 0.40, fusion rrf, saved as benchmarks/hybrid-0.**7.json. Default mode stays fts.
 **Branch:** `sprint-12b`
 
 Design decisions:
@@ -437,17 +441,35 @@ Tasks:
 
 Acceptance (12b): hybrid returns results, falls back to fts when the embedder is down, the eval reports both modes on the same fixtures, the ship-rule outcome is written down, and fts results equal `pre-sprint-12b`.
 
-### Sprint 12c: Reliability and performance (reserve; use only what is needed)
+
+### Sprint 12c: Reliability and performance
 
 **Branch:** `sprint-12c`
 
-- [ ] S12c-01 Windows and Ubuntu parity: byte order, paths, line endings in fixtures, and CI green on all four combinations.
-- [ ] S12c-02 Performance check on synthetic collections of 1k, 5k and 10k vectors: time per query for scanning and fusing. Record the numbers and the scale at which a vector extension becomes worth it (the 1.1 trigger).
-- [ ] S12c-03 Cheap speedups if needed: precomputed normalization, `heapq.nlargest` for the top pool, reading vectors in one query.
-- [ ] S12c-04 Reindex UX: progress, resumable after failure, batch-size guidance, timeout advice for slow machines.
-- [ ] S12c-05 User-facing note: how to pull the embedding model and switch modes.
+Design decisions:
+- **C1 Measure first.** `amco eval perf` times full-text, vector scan and hybrid on synthetic collections (no Ollama). It runs before and after the speedups.
+- **C2 Speedups must not change results.** C-speed dot product (`math.sumprod` when available), no per-row dict building, a prebuilt struct decoder. Proven equal to a plain reference implementation, and the hybrid eval must equal `benchmarks/hybrid-0.7.json`.
+- **C3 Shortened embeddings are opt-in.** `AMCO_EMBED_DIMENSIONS` truncates client-side (Matryoshka; works on any Ollama version). The dimension is part of the vector identity (`model@256`), so changing it makes old vectors missing, never mixed. Adopted only if the eval passes against hybrid-0.7.
+- **C4 Timeouts per use.** Stored documents 120 s, a single save 30 s, a search query 20 s. A timeout message names the setting to raise.
+- **C5 `keep_alive` pass-through** for the embedding model (optional).
+- **C6 Fallbacks are visible in chat,** once per session, not only in /why.
+- **C7 Real-model coverage** through an opt-in live test (`RUN_LIVE_OLLAMA_TESTS=1`). CI stays fake-only.
+- **C8 Parity guards:** golden bytes, a copied database, LF benchmarks, both dot-product paths (CI covers Python 3.11 without sumprod and 3.13 with it).
+- **C9 Run metadata records the query instruction.**
+- **C10 Supported-scale rule.** The supported collection size is the largest one whose hybrid p95 stays at or below 250 ms on the author's machine; a vector extension (1.1) is triggered when that is exceeded on a real collection.
 
-**Demo (Sprint 12):** `ollama pull <embed model>`, `amco memory reindex --vectors`, then `amco eval compare fts-baseline hybrid`.
+Tasks:
+- [ ] S12c-01 Parity guards and CI smoke step for `eval perf`.
+- [ ] S12c-02 `eval perf` harness; record before/after numbers at 1k, 5k, 10k.
+- [ ] S12c-03 Speedups (C2), proven against a reference.
+- [ ] S12c-04 Reindex UX: pre-count, ETA, batch and timeout guidance, resume message.
+- [ ] S12c-05 User-facing note (README block, applied when requested).
+- [ ] S12c-06 Per-use timeouts, keep_alive, shortened embeddings (C3 to C5).
+- [ ] S12c-07 Visible fallback notes in chat; instruction in run metadata (C6, C9).
+- [ ] S12c-08 Live smoke test (C7).
+- [ ] S12c-09 Measure shortened embeddings against hybrid-0.7 and record the decision.
+
+Acceptance (12c): the perf numbers are recorded and the supported scale is written down; the speedups change no result (hybrid eval equals hybrid-0.7); reindex tells the user what is happening and how to continue; a hung embedder never blocks a save or a search for long; CI is green on all four combinations.
 
 ---
 
@@ -884,3 +906,6 @@ Acceptance (12b): hybrid returns results, falls back to fts when the embedder is
 | 2026-12-09 | Sprint 12a merged | Embedder, vector store, reindex --vectors, hybrid-mode write hooks |
 | 2026-12-09 | 12b design: similarity floor, fixed fallback rules, eval never silently falls back, query timeout | Problems found in the 12a review (PROGRESS.md) |
 | 2026-12-09 | 12b comparison baseline changed to benchmarks/release-0.6.0.json | fts-baseline-0.6.json has 47 queries and is outdated |
+| 2026-12-11 | Sprint 12b merged | Hybrid retrieval, fusion, fallbacks, eval support |
+| 2026-12-11 | Floor 0.40 and rrf chosen; hybrid is opt-in, default mode stays fts | Sweep result recorded in E12 |
+| 2026-12-11 | Sprint 12c scope extended: eval perf harness, shortened embeddings (opt-in), per-use timeouts, keep_alive, live test, parity guards | Open pushbacks from 12a and 12b (PROGRESS.md) |
