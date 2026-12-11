@@ -6,11 +6,14 @@ from __future__ import annotations
 import httpx
 
 from ..config import (
+    embed_dimensions,
+    embed_identity,
+    embed_keep_alive,
     embed_model_name,
     embed_query_instruction,
+    embed_query_timeout_seconds,
     embed_timeout_seconds,
     ollama_url,
-    embed_query_timeout_seconds,
 )
 from .base import ModelError
 
@@ -43,6 +46,16 @@ def _parse(response: httpx.Response, expected: int) -> list[list[float]]:
     return vectors
 
 
+def _shorten(vectors: list[list[float]], dims: int) -> list[list[float]]:
+    """Keep the first `dims` components (Matryoshka truncation). Storage re-normalizes."""
+    if len(vectors[0]) < dims:
+        raise ModelError(
+            f"The model returned {len(vectors[0])} dimensions, fewer than "
+            f"AMCO_EMBED_DIMENSIONS={dims}. Lower the setting or unset it."
+        )
+    return [v[:dims] for v in vectors]
+
+
 class OllamaEmbedder:
     """Embedding adapter for a local Ollama server (/api/embed)."""
 
@@ -51,8 +64,14 @@ class OllamaEmbedder:
         self._model = model.strip() if model and model.strip() else None
 
     @property
-    def name(self) -> str:
+    def model(self) -> str:
+        """The Ollama model tag that is sent in requests."""
         return self._model or embed_model_name()
+
+    @property
+    def name(self) -> str:
+        """The identity vectors are stored under (the model, plus '@<dims>' when shortened)."""
+        return embed_identity(self.model)
 
     def embed(
         self, texts: list[str], *, query: bool = False, timeout: float | None = None
@@ -61,15 +80,15 @@ class OllamaEmbedder:
             return []
         inputs = [format_query(t) for t in texts] if query else list(texts)
         base_url = ollama_url()
-        model = self.name
+        model = self.model
         if timeout is None:
             timeout = embed_query_timeout_seconds() if query else embed_timeout_seconds()
+        payload: dict = {"model": model, "input": inputs}
+        keep_alive = embed_keep_alive()
+        if keep_alive is not None:
+            payload["keep_alive"] = keep_alive
         try:
-            response = httpx.post(
-                f"{base_url}/api/embed",
-                json={"model": model, "input": inputs},
-                timeout=timeout,
-            )
+            response = httpx.post(f"{base_url}/api/embed", json=payload, timeout=timeout)
             response.raise_for_status()
         except httpx.ConnectError as exc:
             raise ModelError(
@@ -84,6 +103,14 @@ class OllamaEmbedder:
             raise ModelError(
                 f"Ollama returned HTTP {exc.response.status_code}: {detail}"
             ) from exc
+        except httpx.TimeoutException as exc:
+            raise ModelError(
+                f"Ollama did not answer within {timeout:g} s. On a slow machine raise "
+                "AMCO_EMBED_TIMEOUT_SECONDS (stored memories), AMCO_EMBED_WRITE_TIMEOUT_SECONDS "
+                "(saves) or AMCO_EMBED_QUERY_TIMEOUT_SECONDS (searches), or lower AMCO_EMBED_BATCH."
+            ) from exc
         except httpx.HTTPError as exc:
             raise ModelError(f"Ollama request failed: {exc}") from exc
-        return _parse(response, len(inputs))
+        vectors = _parse(response, len(inputs))
+        dims = embed_dimensions()
+        return _shorten(vectors, dims) if dims else vectors

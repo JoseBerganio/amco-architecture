@@ -9,7 +9,7 @@ from typing import Optional
 
 import typer
 
-from ..config import embed_model_name
+from ..config import embed_identity
 from ..models import ModelError, get_embedder
 from ..storage import VectorError, vector_candidates, vector_stats
 from .common import console, err_console, handle_schema_errors
@@ -25,7 +25,7 @@ def memory_vectors(
 ) -> None:
     """Show semantic-vector coverage, or preview semantic matches for a query."""
     if query is None:
-        model = embed_model_name()
+        model = embed_identity()
         stats = vector_stats(model)
         console.print(f"Memories: {stats.memories}")
         console.print(f"Vectors:  {stats.vectors}")
