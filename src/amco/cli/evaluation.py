@@ -37,6 +37,8 @@ from ..evaluation import (
     save_run,
     select_queries,
     write_run_file,
+    render_perf,
+    run_perf,
 )
 
 from ..models import ModelError, OllamaEmbedder, get_embedder
@@ -251,3 +253,24 @@ def eval_list() -> None:
     """List saved evaluation runs."""
     folder = eval_dir()
     console.print(render_run_list(list_runs(folder), folder))
+    
+    
+@eval_app.command("perf")
+@handle_eval_errors
+def eval_perf(
+    sizes: str = typer.Option("1000,5000,10000", "--sizes", help="Comma-separated collection sizes."),
+    dim: int = typer.Option(1024, "--dim", min=2, help="Vector dimensions (Qwen3-Embedding-0.6B is 1024)."),
+    queries: int = typer.Option(20, "--queries", min=1, help="Timed queries per size."),
+    pool: int = typer.Option(20, "--pool", min=1, help="Candidates fetched per result list."),
+    seed: int = typer.Option(7, "--seed", help="Seed for the synthetic data."),
+) -> None:
+    """Time retrieval on synthetic collections (no Ollama): full-text, vector scan and hybrid."""
+    try:
+        counts = [int(part) for part in sizes.split(",") if part.strip()]
+        rows = run_perf(
+            counts, dim=dim, queries=queries, pool=pool, seed=seed,
+            progress=lambda message: console.print(message, markup=False),
+        )
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc), param_hint="--sizes") from exc
+    console.print(render_perf(rows))
