@@ -13,7 +13,7 @@ from typing import Any
 
 from .db import session
 from .memories import _FIELDS, _active_sql
-from .vecmath import VectorError, content_hash, dot, normalize, pack, unpack
+from .vecmath import VectorError, content_hash, dot, make_unpacker, normalize, pack
 
 _M_COLUMNS = ", ".join(f"m.{name}" for name in _FIELDS)
 
@@ -89,27 +89,39 @@ def vector_candidates(
 
     Only vectors of the same model AND the same dimension are compared, so a database
     holding vectors from another model is never mixed in. No score cutoff is applied
-    here: how weak a match may be is a retrieval decision (Sprint 12b and 13).
+    here: how weak a match may be is a retrieval decision (see retrieval.py).
+
+    Speed: scoring reads only (id, vector), and the full memory records are fetched once,
+    for the winners only.
     """
     if pool < 1:
         return []
     unit = normalize(query_vec)
+    decode = make_unpacker(len(unit))
     with session(db_path) as conn:
         rows = conn.execute(
-            f"""SELECT {_M_COLUMNS}, v.vector AS vector
-                FROM memories m JOIN memory_vectors v ON v.memory_id = m.id
+            f"""SELECT v.memory_id, v.vector
+                FROM memory_vectors v JOIN memories m ON m.id = v.memory_id
                 WHERE v.model = ? AND v.dim = ? AND {_active_sql('m')}""",
             (model, len(unit)),
         ).fetchall()
-    scored: list[tuple[float, int, dict[str, Any]]] = []
-    for row in rows:
-        record = dict(row)
-        stored = unpack(record.pop("vector"))
-        if len(stored) != len(unit):  # a damaged blob: skip it rather than score garbage
-            continue
-        scored.append((dot(unit, stored), record["id"], record))
-    best = heapq.nlargest(pool, scored, key=lambda item: (item[0], item[1]))
-    return [{**record, "vector_score": score} for score, _, record in best]
+        scored: list[tuple[float, int]] = []
+        for memory_id, blob in rows:
+            stored = decode(blob)
+            if stored is not None:  # a damaged blob is skipped rather than scored
+                scored.append((dot(unit, stored), memory_id))
+        best = heapq.nlargest(pool, scored)  # ties go to the higher memory id, as before
+        if not best:
+            return []
+        marks = ",".join("?" * len(best))
+        records = {
+            row["id"]: dict(row)
+            for row in conn.execute(
+                f"SELECT {_M_COLUMNS} FROM memories m WHERE m.id IN ({marks})",
+                [memory_id for _, memory_id in best],
+            )
+        }
+    return [{**records[memory_id], "vector_score": score} for score, memory_id in best]
 
 
 def vector_stats(model: str | None = None, db_path: Path | None = None) -> VectorStats:

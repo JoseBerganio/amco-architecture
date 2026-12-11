@@ -18,7 +18,7 @@ def test_the_module_imports_only_the_standard_library():
         elif isinstance(node, ast.ImportFrom):
             assert node.level == 0
             imported.add((node.module or "").split(".")[0])
-    assert imported <= {"__future__", "hashlib", "math", "struct", "collections"}
+        assert imported <= {"__future__", "hashlib", "math", "operator", "struct", "collections"}
 
 
 def test_pack_is_little_endian_float32():
