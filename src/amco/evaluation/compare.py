@@ -167,7 +167,7 @@ _SETTING_FIELDS = (
     "amco_version", "python", "platform", "sqlite_version", "fts5", "mode",
     "ranking_weights", "half_life_days", "context", "followup", "retrieval",
     "tags", "amco_variables", "embed_model", "fusion", "rrf_k", "vector_weight", 
-    "min_vector_score",
+    "min_vector_score", "embed_instruction"
 )
 
 

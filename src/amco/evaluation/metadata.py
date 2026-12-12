@@ -21,6 +21,7 @@ from ..config import (
     freshness_half_life_days,
     ranking_weight_settings,
     set_amco_variables,
+    embed_query_instruction,
 )
 from ..retrieval import RetrievalOptions
 from .run_record import RunMeta
@@ -90,4 +91,5 @@ def collect_meta(
         rrf_k=retrieval.rrf_k if hybrid and retrieval.fusion == "rrf" else None,
         vector_weight=retrieval.vector_weight if hybrid and retrieval.fusion == "weighted" else None,
         min_vector_score=retrieval.min_vector_score if hybrid else None,
+        embed_instruction=embed_query_instruction() if hybrid else None,
     )

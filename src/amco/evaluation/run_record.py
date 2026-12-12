@@ -38,6 +38,7 @@ class RunMeta:
     rrf_k: int | None = None            # rrf runs only
     vector_weight: float | None = None  # weighted runs only
     min_vector_score: float | None = None  # hybrid runs only
+    embed_instruction: str | None = None  # the query instruction (hybrid runs only)
 
 
 @dataclass(frozen=True)
