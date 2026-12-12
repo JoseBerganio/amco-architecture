@@ -587,9 +587,19 @@ Add the embedding foundation behind a setting without changing default retrieval
 
 New: `config_tests/test_embed_config`, `models_tests/test_ollama_embed`, `storage_tests/test_vecmath`, `storage_tests/test_migration_vectors`, `storage_tests/test_vectors`, `semantic_tests/test_semantic`, `cli_tests/test_cli_vectors`, `contract_tests/test_surface_v07`.
 
+
 ### Results
 
-Real-model demo (Qwen3-Embedding-0.6B, 1024 dims): `<fill: the two paraphrase queries, the memory that came out on top, its cosine, and the cosine of the runner-up>`.
+#### Real-model demo (Qwen3-Embedding-0.6B, 1024 dims):
+
+**Query 1: "Which datastore holds our records?"**
+- Top match: db (0.558)
+- Runner-up: ship (0.324)
+
+**Query 2: "How often do we ship new versions?"**
+- Top match: ship (0.563)
+- Runner-up: garden (0.288)
+
 
 ### Acceptance Criteria
 

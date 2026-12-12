@@ -13,7 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from .config import embed_batch_size
+from .config import embed_batch_size, embed_write_timeout_seconds
 from .models import Embedder, ModelError
 from .storage import (
     VectorError,
@@ -71,7 +71,7 @@ def embed_memory(memory_id: int, embedder: Embedder, db_path: Path | None = None
     if memory is None:
         return False
     try:
-        vectors = embedder.embed([memory["content"]])
+        vectors = embedder.embed([memory["content"]], timeout=embed_write_timeout_seconds())
         if len(vectors) != 1:
             return False
         stored = upsert_vectors(

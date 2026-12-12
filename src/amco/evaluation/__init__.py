@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """AMCO evaluation harness: fixtures, metrics, runner, saved runs, comparison and reports.
 
 The `amco eval` CLI arrives in Step 5. Everything public is re-exported here.
@@ -45,6 +48,7 @@ from .report import (
     render_problems,
     render_run,
     render_run_list,
+    render_perf,
 )
 from .results import (
     Observation,
@@ -70,6 +74,7 @@ from .store import (
     saved_names,
     write_run_file,
 )
+from .perf import PerfRow, run_perf
 
 __all__ = [
     "DEFAULT_K",
@@ -139,4 +144,7 @@ __all__ = [
     "summarize_by_split",
     "summarize_by_tag",
     "write_run_file",
+    "PerfRow",
+    "render_perf",
+    "run_perf",
 ]

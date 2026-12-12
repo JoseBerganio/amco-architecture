@@ -36,3 +36,4 @@ amco = ["evaluation/datasets/*.json"]
 pythonpath = ["src", "tests"]
 testpaths = ["tests"]
 addopts = "--import-mode=importlib"
+markers = ["ollama: live test that needs Ollama and the embedding model (set RUN_LIVE_OLLAMA_TESTS=1)"]

@@ -98,7 +98,7 @@ def test_error_messages(monkeypatch):
     assert _error(monkeypatch, _response(500, text="x" * 600)) == (
         "Ollama returned HTTP 500: " + "x" * 500
     )
-    assert _error(monkeypatch, httpx.ReadTimeout("slow")) == "Ollama request failed: slow"
+    assert "did not answer within 120 s" in _error(monkeypatch, httpx.ReadTimeout("slow"))
 
 
 @pytest.mark.parametrize(

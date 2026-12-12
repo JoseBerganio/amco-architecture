@@ -459,15 +459,15 @@ Design decisions:
 - **C10 Supported-scale rule.** The supported collection size is the largest one whose hybrid p95 stays at or below 250 ms on the author's machine; a vector extension (1.1) is triggered when that is exceeded on a real collection.
 
 Tasks:
-- [ ] S12c-01 Parity guards and CI smoke step for `eval perf`.
-- [ ] S12c-02 `eval perf` harness; record before/after numbers at 1k, 5k, 10k.
-- [ ] S12c-03 Speedups (C2), proven against a reference.
-- [ ] S12c-04 Reindex UX: pre-count, ETA, batch and timeout guidance, resume message.
-- [ ] S12c-05 User-facing note (README block, applied when requested).
-- [ ] S12c-06 Per-use timeouts, keep_alive, shortened embeddings (C3 to C5).
-- [ ] S12c-07 Visible fallback notes in chat; instruction in run metadata (C6, C9).
-- [ ] S12c-08 Live smoke test (C7).
-- [ ] S12c-09 Measure shortened embeddings against hybrid-0.7 and record the decision.
+- [x] S12c-01 Parity guards and CI smoke step for `eval perf`.
+- [x] S12c-02 `eval perf` harness; record before/after numbers at 1k, 5k, 10k.
+- [x] S12c-03 Speedups (C2), proven against a reference.
+- [x] S12c-04 Reindex UX: pre-count, ETA, batch and timeout guidance, resume message.
+- [x] S12c-05 User-facing note (README block, applied when requested).
+- [x] S12c-06 Per-use timeouts, keep_alive, shortened embeddings (C3 to C5).
+- [x] S12c-07 Visible fallback notes in chat; instruction in run metadata (C6, C9).
+- [x] S12c-08 Live smoke test (C7).
+- [x] S12c-09 Measure shortened embeddings against hybrid-0.7 and record the decision.
 
 Acceptance (12c): the perf numbers are recorded and the supported scale is written down; the speedups change no result (hybrid eval equals hybrid-0.7); reindex tells the user what is happening and how to continue; a hung embedder never blocks a save or a search for long; CI is green on all four combinations.
 

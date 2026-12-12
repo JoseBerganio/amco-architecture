@@ -922,6 +922,87 @@
           "name": "list",
           "help": "List saved evaluation runs.",
           "params": []
+        },
+        {
+          "name": "perf",
+          "help": "Time retrieval on synthetic collections (no Ollama): full-text, vector scan and hybrid.",
+          "params": [
+            {
+              "kind": "option",
+              "name": "sizes",
+              "opts": [
+                "--sizes"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": "1000,5000,10000",
+              "type": "str",
+              "min": null,
+              "max": null,
+              "is_flag": false,
+              "help": "Comma-separated collection sizes."
+            },
+            {
+              "kind": "option",
+              "name": "dim",
+              "opts": [
+                "--dim"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": 1024,
+              "type": "int range",
+              "min": 2,
+              "max": null,
+              "is_flag": false,
+              "help": "Vector dimensions (Qwen3-Embedding-0.6B is 1024)."
+            },
+            {
+              "kind": "option",
+              "name": "queries",
+              "opts": [
+                "--queries"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": 20,
+              "type": "int range",
+              "min": 1,
+              "max": null,
+              "is_flag": false,
+              "help": "Timed queries per size."
+            },
+            {
+              "kind": "option",
+              "name": "pool",
+              "opts": [
+                "--pool"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": 20,
+              "type": "int range",
+              "min": 1,
+              "max": null,
+              "is_flag": false,
+              "help": "Candidates fetched per result list."
+            },
+            {
+              "kind": "option",
+              "name": "seed",
+              "opts": [
+                "--seed"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": 7,
+              "type": "int",
+              "min": null,
+              "max": null,
+              "is_flag": false,
+              "help": "Seed for the synthetic data."
+            }
+          ]
         }
       ]
     }

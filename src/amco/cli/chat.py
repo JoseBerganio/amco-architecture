@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Callable
+from rich.markup import escape
 
 from ..config import context_settings, model_name
 from ..storage import SchemaError, add_memory, check_duplicates
@@ -228,12 +229,22 @@ def _report_database_error(exc: SchemaError) -> None:
     console.print(str(exc), markup=False, highlight=False)
 
 
+def _print_notes(working:WorkingMemory, seen: set[str]) -> None:
+    """Show retrieval notes (for example 'semantic search unavailable') once per chat session."""
+    report = working.last_report
+    for note in getattr(report, "notes", None) or []:
+        if note not in seen:
+            seen.add(note)
+            console.print(f"[dim]Note: {escape(note)}[/dim]")
+
+
 def run_chat(
     answer_fn: Callable[[str, WorkingMemory], tuple[str, list[dict]]],
     summarize_fn: Callable[[WorkingMemory], Draft] | None = None,
 ) -> None:
     """The interactive loop. `answer_fn` and `summarize_fn` are passed in so tests can replace them."""
     working = WorkingMemory()
+    seen_notes: set[str] = set()
     console.print("AMCO chat — type /help for commands, /exit to quit.")
     console.print(f"Model: {model_name()}")
     while True:
@@ -269,3 +280,4 @@ def run_chat(
             )
         else:
             console.print("[dim]Retrieved memories: none[/dim]")
+        _print_notes(working, seen_notes)

@@ -21,6 +21,7 @@ from .metrics import Distribution, Ratio
 from .results import QueryResult, SuiteResult, Summary
 from .run_record import SavedRun
 from .store import RunListing
+from .perf import PerfRow
 
 
 # --- Small helpers ---------------------------------------------------------------
@@ -335,4 +336,29 @@ def render_run_list(listings: Sequence[RunListing], directory: Path | str) -> Gr
         else:
             _row(table, item.name, item.created_at, item.fixture_name,
                  (item.fixture_hash or "")[:12], item.k, item.candidate_hits, item.selected_hits)
+    return Group(table)
+
+
+# --- Performance ------------------------------------------------------------------------
+
+
+def render_perf(rows: Sequence[PerfRow]) -> Group:
+    columns = ["Memories", "Dim", "DB MB", "Build s", "FTS p50", "FTS p95",
+               "Scan p50", "Scan p95", "Hybrid p50", "Hybrid p95"]
+    table = _table(
+        "Retrieval time on synthetic collections (milliseconds)",
+        columns,
+        right=set(columns),
+        caption=(
+            "FTS = full-text search only. Scan = vector similarity over every stored vector. "
+            "Hybrid = both, fused and ranked, with an instant fake embedder (the real embedding "
+            "call adds its own time). Timings depend on your machine."
+        ),
+    )
+    for r in rows:
+        _row(
+            table, r.size, r.dim, f"{r.db_megabytes:.1f}", f"{r.build_seconds:.1f}",
+            _one(r.fts.p50), _one(r.fts.p95), _one(r.scan.p50), _one(r.scan.p95),
+            _one(r.hybrid.p50), _one(r.hybrid.p95),
+        )
     return Group(table)

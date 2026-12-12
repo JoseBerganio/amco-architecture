@@ -38,11 +38,12 @@ DEFAULT_EMBED_QUERY_INSTRUCTION = (
     "Given a question about a project, retrieve the stored memories that answer it"
 )
 DEFAULT_EMBED_QUERY_TIMEOUT_SECONDS = 20  # a chat turn must not wait 120 s for a hung embedder
+DEFAULT_EMBED_WRITE_TIMEOUT_SECONDS = 30  # embedding one memory while the user waits to save
 DEFAULT_RETRIEVAL_FUSION = "rrf"
 VALID_RETRIEVAL_FUSIONS = ("rrf", "weighted")
 DEFAULT_RRF_K = 60
 DEFAULT_VECTOR_WEIGHT = 0.5
-# Calibrated against benchmarks/release-0.6.0.json in Sprint 12b (S12b-09).
+# Chosen in Sprint 12b (S12b-09): 0.40 found all ten paraphrases with 1 of 10 noisy queries.
 DEFAULT_VECTOR_MIN_SCORE = 0.40
 
 def model_name() -> str:
@@ -183,3 +184,36 @@ def vector_min_score() -> float:
     """The weakest cosine similarity a semantic match may have (0 to 1)."""
     value = float_env("AMCO_VECTOR_MIN_SCORE", DEFAULT_VECTOR_MIN_SCORE)
     return value if value <= 1.0 else DEFAULT_VECTOR_MIN_SCORE
+
+
+def embed_write_timeout_seconds() -> float:
+    return float(int_env("AMCO_EMBED_WRITE_TIMEOUT_SECONDS", DEFAULT_EMBED_WRITE_TIMEOUT_SECONDS))
+
+
+def embed_dimensions() -> int | None:
+    """Shorten embeddings to this many dimensions (AMCO_EMBED_DIMENSIONS). None: the model's own size."""
+    return int_env("AMCO_EMBED_DIMENSIONS", 0) or None
+
+
+def embed_keep_alive() -> str | int | None:
+    """How long Ollama keeps the embedding model loaded (AMCO_EMBED_KEEP_ALIVE), or None for its default.
+
+    A whole number is sent as seconds (-1 keeps it loaded), anything else as text such as '30m'.
+    """
+    raw = os.getenv("AMCO_EMBED_KEEP_ALIVE", "").strip()
+    if not raw:
+        return None
+    try:
+        return int(raw)
+    except ValueError:
+        return raw
+
+
+def embed_identity(model: str | None = None) -> str:
+    """The name vectors are stored under: the model, plus '@<dims>' when shortened.
+
+    Putting the dimension in the name means vectors of different sizes can never be mixed.
+    """
+    name = (model or "").strip() or embed_model_name()
+    dims = embed_dimensions()
+    return f"{name}@{dims}" if dims else name

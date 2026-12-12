@@ -137,6 +137,7 @@ def _meta_from(d: dict) -> RunMeta:
         rrf_k=d.get("rrf_k"),
         vector_weight=d.get("vector_weight"),
         min_vector_score=d.get("min_vector_score"),
+        embed_instruction=d.get("embed_instruction"),
     )
 
 

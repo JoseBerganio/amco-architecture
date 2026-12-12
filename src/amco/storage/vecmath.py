@@ -12,8 +12,11 @@ from __future__ import annotations
 
 import hashlib
 import math
+import operator
 import struct
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+
+_sumprod = getattr(math, "sumprod", None)  # Python 3.12+ computes this in C
 
 
 class VectorError(ValueError):
@@ -52,5 +55,26 @@ def unpack(blob: bytes) -> list[float]:
     return list(struct.unpack(f"<{len(blob) // 4}f", blob))
 
 
+def make_unpacker(dim: int) -> Callable[[bytes], tuple[float, ...] | None]:
+    """A fast decoder for blobs of exactly `dim` float32 values.
+
+    The format is parsed once. A blob of the wrong size decodes to None, so the caller can
+    skip a damaged row instead of scoring garbage.
+    """
+    if dim < 1:
+        raise VectorError("A vector needs at least one dimension.")
+    codec = struct.Struct(f"<{dim}f")
+    size = codec.size
+
+    def decode(blob: bytes) -> tuple[float, ...] | None:
+        return codec.unpack(blob) if len(blob) == size else None
+
+    return decode
+
+
 def dot(a: Sequence[float], b: Sequence[float]) -> float:
-    return sum(x * y for x, y in zip(a, b))
+    if len(a) != len(b):
+        raise VectorError("Vectors must have the same length.")
+    if _sumprod is not None:
+        return float(_sumprod(a, b))
+    return float(sum(map(operator.mul, a, b)))

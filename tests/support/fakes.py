@@ -35,6 +35,7 @@ class FakeEmbedder:
     fail_with:  raise this exception once `fail_after` calls have succeeded.
     drop_last:  return one vector too few, to test count validation.
     calls:      list of (texts, query_flag) for assertions.
+    timeouts:   the timeout each call asked for (None when not given).
     """
 
     def __init__(self, name="fake-embed", fail_with=None, fail_after=0, drop_last=False):
@@ -43,9 +44,11 @@ class FakeEmbedder:
         self.fail_after = fail_after
         self.drop_last = drop_last
         self.calls: list[tuple[tuple[str, ...], bool]] = []
+        self.timeouts: list[float | None] = []
 
-    def embed(self, texts, *, query=False):
+    def embed(self, texts, *, query=False, timeout=None):
         self.calls.append((tuple(texts), query))
+        self.timeouts.append(timeout)
         if self.fail_with is not None and len(self.calls) > self.fail_after:
             raise self.fail_with
         vectors = [_vector(t) for t in texts]
