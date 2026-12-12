@@ -391,6 +391,7 @@ Criteria 1, 2, 3, 5 and 6 were closed by Sprint 11a. Criterion 4 was closed by S
 - **E11 Module split.** Pure vector math in `storage/vecmath.py`, SQL in `storage/vectors.py`.
 **Outcome (12b):** hybrid with RRF and a 0.40 cosine floor met the rule against `benchmarks/release-0.6.0.json`: candidate hits 45/45 (34/45 before), all ten paraphrase queries found, noise 1 of 10 (the known `chat-04` classifier miss). It ships optional; `fts` stays the default. The committed run is `benchmarks/hybrid-0.7.json`.
 - **E12 Similarity floor.** `min_vector_score` is 0.40 (cosine). Sweep on the 55-query benchmark: 0.20 and 0.30 gave 7/10 and 4/10 false inclusions; 0.50 gave 0/10 but lost five paraphrase hits (para-02, 03, 04, 09, 10; 40/45); 0.40 gave 45/45 with 1/10 noise. RRF and weighted tied on hits at 0.40; RRF had the higher MRR (0.931 vs 0.926), so RRF stays the default.
+- **E13 Shortened embeddings (`AMCO_EMBED_DIMENSIONS`).** Truncating `qwen3-embedding:0.6b` to 256 dimensions regressed retrieval quality against `benchmarks/hybrid-0.7.json` under the 0.40 cosine floor, while full 1024-dimensional embeddings matched the baseline. Default remains `None` (full model dimensions, 1024); `AMCO_EMBED_DIMENSIONS` stays strictly opt-in for storage-constrained setups.
 
 
 ### Sprint 12a: Embedder and vector store
