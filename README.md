@@ -75,6 +75,21 @@ amco chat
 Then ask something in the chat, such as `What does AMCO use for storage?`. After each answer, AMCO shows which memory IDs it retrieved.
 
 
+## Semantic search (optional)
+
+Full-text search matches words. Semantic search also finds memories that mean the same thing in different words. It needs a local embedding model and is off by default.
+
+```bash
+ollama pull qwen3-embedding:0.6b
+amco memory reindex --vectors          # embed every stored memory (safe to re-run)
+amco memory vectors                    # coverage check
+amco memory vectors --query "Which datastore holds our records?"   # preview matches
+AMCO_RETRIEVAL_MODE=hybrid amco chat   # use it in chat (PowerShell: $env:AMCO_RETRIEVAL_MODE="hybrid")
+```
+
+If the embedding model is not available, AMCO falls back to full-text search and says so (`/why` shows the details). New memories are embedded when you save them in hybrid mode; anything missed is picked up by `amco memory reindex --vectors`.
+
+
 To measure retrieval quality:
 
 ```bash
@@ -148,6 +163,18 @@ Settings come from environment variables.
 | `AMCO_PROMOTE_USES` | `5` | Uses before `review` suggests promoting a long-term memory |
 | `AMCO_SUPERSEDED_RETENTION_DAYS` | `30` | Days a superseded memory is kept before `review` suggests deleting it |
 | `AMCO_EVAL_DIR` | `<database folder>/eval` | Where `amco eval --save` stores runs |
+| `AMCO_RETRIEVAL_MODE` | `fts` | `fts` or `hybrid` (full-text plus semantic) |
+| `AMCO_EMBED_MODEL` | `qwen3-embedding:0.6b` | Embedding model served by Ollama |
+| `AMCO_RETRIEVAL_FUSION` | `rrf` | How text and semantic results are combined: `rrf` or `weighted` |
+| `AMCO_RRF_K` | `60` | RRF constant |
+| `AMCO_VECTOR_MIN_SCORE` | `0.40` | Weakest cosine similarity a semantic match may have |
+| `AMCO_EMBED_BATCH` | `16` | Memories per embedding request when reindexing |
+| `AMCO_EMBED_TIMEOUT_SECONDS` | `120` | Timeout for embedding stored memories |
+| `AMCO_EMBED_WRITE_TIMEOUT_SECONDS` | `30` | Timeout for embedding one memory while saving |
+| `AMCO_EMBED_QUERY_TIMEOUT_SECONDS` | `20` | Timeout for embedding a search query |
+| `AMCO_EMBED_QUERY_INSTRUCTION` | (built in) | Task line added to queries for the embedding model |
+| `AMCO_EMBED_DIMENSIONS` | (model size) | Shorten embeddings to this many dimensions (reindex after changing it) |
+| `AMCO_EMBED_KEEP_ALIVE` | (Ollama default) | How long Ollama keeps the embedding model loaded, for example `30m` |
 
 Ranking weights are starting defaults and have not been tuned yet.
 
