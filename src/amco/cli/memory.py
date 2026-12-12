@@ -1,12 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 from __future__ import annotations
 
 from typing import Optional
+
+import time 
 
 import typer
 from rich.markup import escape
 from rich.table import Table
 
-from ..config import context_settings
+from ..config import context_settings, embed_batch_size
 
 from ..lifecycle import apply_finding, review
 from ..summaries import check_summary, summary_limit
@@ -23,6 +28,7 @@ from ..storage import (
     search_memories,
     supersede_memory,
     update_memory,
+    memories_missing_vectors,
 )
 from .common import (
     ADD_TYPE_HELP,
@@ -297,13 +303,26 @@ def _reindex_vectors() -> None:
         err_console.print(str(exc), markup=False, highlight=False)
         raise typer.Exit(code=1) from exc
 
-    def show(done: int, total: int) -> None:
-        console.print(f"  embedded {done} of {total}", markup=False)
-
-    report = embed_missing(embedder, progress=show)
-    if report.total == 0:
+    pending = len(memories_missing_vectors(embedder.name))
+    if pending == 0:
         console.print(f"All memories already have vectors for {embedder.name}.", markup=False)
         return
+    console.print(
+        f"Embedding {pending} memories with {embedder.name} in batches of {embed_batch_size()} "
+        "(AMCO_EMBED_BATCH). The first batch also loads the model, which can take a while.",
+        markup=False,
+    )
+    started = time.perf_counter()
+
+    def show(done: int, total: int) -> None:
+        elapsed = time.perf_counter() - started
+        rate = done / elapsed if elapsed > 0 else 0.0
+        left = (total - done) / rate if rate > 0 else 0.0
+        console.print(
+            f"  embedded {done} of {total} ({rate:.1f}/s, about {left:.0f} s left)", markup=False
+        )
+
+    report = embed_missing(embedder, progress=show)
     console.print(
         f"Embedded {report.embedded} of {report.total} memories with {embedder.name}.",
         markup=False,
@@ -311,7 +330,8 @@ def _reindex_vectors() -> None:
     if report.error:
         err_console.print(f"Stopped early: {report.error}", markup=False, highlight=False)
         err_console.print(
-            f"{report.remaining} memories still need vectors. Run the same command again to continue.",
+            f"{report.remaining} memories still need vectors. Run the same command again to "
+            "continue; finished batches are kept.",
             markup=False,
         )
         raise typer.Exit(code=1)
