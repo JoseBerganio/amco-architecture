@@ -1,7 +1,7 @@
 # AMCO Sprint Plan: v0.6 to v1.0
 
-Status: in progress (v0.6.0 released; Sprints 12a and 12b merged; Sprint 12c in progress)
-Last updated: 2026-12-11
+Status: in progress (v0.6.0 released; Sprints 12a to 12c merged; Sprint 13 in progress; v0.7.0 follows it)
+Last updated: 2026-12-13
 Starting point: v0.5.0 (modular release, tagged)
 Target: v1.0.0
 
@@ -391,7 +391,7 @@ Criteria 1, 2, 3, 5 and 6 were closed by Sprint 11a. Criterion 4 was closed by S
 - **E11 Module split.** Pure vector math in `storage/vecmath.py`, SQL in `storage/vectors.py`.
 **Outcome (12b):** hybrid with RRF and a 0.40 cosine floor met the rule against `benchmarks/release-0.6.0.json`: candidate hits 45/45 (34/45 before), all ten paraphrase queries found, noise 1 of 10 (the known `chat-04` classifier miss). It ships optional; `fts` stays the default. The committed run is `benchmarks/hybrid-0.7.json`.
 - **E12 Similarity floor.** `min_vector_score` is 0.40 (cosine). Sweep on the 55-query benchmark: 0.20 and 0.30 gave 7/10 and 4/10 false inclusions; 0.50 gave 0/10 but lost five paraphrase hits (para-02, 03, 04, 09, 10; 40/45); 0.40 gave 45/45 with 1/10 noise. RRF and weighted tied on hits at 0.40; RRF had the higher MRR (0.931 vs 0.926), so RRF stays the default.
-- **E13 Shortened embeddings (`AMCO_EMBED_DIMENSIONS`).** Truncating `qwen3-embedding:0.6b` to 256 dimensions regressed retrieval quality against `benchmarks/hybrid-0.7.json` under the 0.40 cosine floor, while full 1024-dimensional embeddings matched the baseline. Default remains `None` (full model dimensions, 1024); `AMCO_EMBED_DIMENSIONS` stays strictly opt-in for storage-constrained setups.
+- **E13 Shortened embeddings.** `AMCO_EMBED_DIMENSIONS=256` performed badly against `benchmarks/hybrid-0.7.json` at the 0.40 floor (the floor was calibrated at 1024 dimensions and was not re-swept). The full size (1024) matches hybrid-0.7. Default stays `None` (the model's own size); shortening stays an opt-in for storage-constrained setups.
 
 
 ### Sprint 12a: Embedder and vector store
@@ -446,6 +446,7 @@ Acceptance (12b): hybrid returns results, falls back to fts when the embedder is
 ### Sprint 12c: Reliability and performance
 
 **Branch:** `sprint-12c`
+Status: merged to main, CI green. Hybrid eval equals hybrid-0.7; 256 dimensions rejected (E13).
 
 Design decisions:
 - **C1 Measure first.** `amco eval perf` times full-text, vector scan and hybrid on synthetic collections (no Ollama). It runs before and after the speedups.
@@ -482,32 +483,51 @@ Acceptance (12c): the perf numbers are recorded and the supported scale is writt
 
 ### Design decisions (settle first)
 
-- **R1 Overfitting guard.** Tag every fixture query `train` or `dev` (about 70/30). Tune on `train`, accept changes only if `dev` also improves.
+- **R1 Overfitting guard.** Every fixture query is tagged `train` or `dev` (about 70/30). Tune on `train`, accept changes only if `dev` also improves.
 - **R2 Smallest change wins.** If two settings tie on `dev`, prefer the one closest to the current defaults.
-- **R3 Weak-match handling.** The OR-joined FTS query lets one shared common term pull in a weak candidate, and relevance is normalized to the best candidate in the pool, so the top hit always scores 1.0. Consider a relative cutoff, evaluated on negative and `precision@k` metrics.
+- **R3 Weak-match handling.** The OR-joined FTS query lets one shared common term pull in a weak candidate, and relevance is normalized to the best candidate in the pool, so the top hit always scores 1.0. Two optional cutoffs are evaluated: a share of the best full-text score, and a margin below the best cosine.
+- **R4 Fixtures first, then re-baseline with unchanged code.** Failure patterns are added to the fixtures, both modes are re-baselined with the current code, and every later change is measured against that same dataset.
+- **R5 Adoption rule (fixed before measuring).** A change is adopted only if, against the Step 1 baseline: (a) no query is lost in the candidates or selected views, on train or dev; (b) it gains at least one query on dev, or improves selected precision by 0.05, or cuts mean memory tokens by 10%, with no loss; (c) false inclusion and forbidden-selected are not worse. Ties go to the smaller change (R2).
+- **R6 Weights tuning is a sensitivity analysis.** Most benchmark queries return fewer candidates than the depth, so ordering rarely changes a hit. `eval tune` reports honestly when nothing moves. A new weight setting needs: train hits and dev hits not lower, dev MRR not lower, and train MRR or precision up by 0.02.
+- **R7 Classifier changes are fixes, not tuning.** They are judged by classifier accuracy plus no lost query. Only the chitchat skip and follow-up borrowing change retrieval; the other kinds are labels.
+- **R8 Depths become settings** (`AMCO_DEFAULT_DEPTH`, `AMCO_DEEP_DEPTH`) so the depth sweep can run; the defaults stay 5 and 8 unless R5 says otherwise.
+
+### Failure analysis (S13-02), from `release-0.6.0.json` and `hybrid-0.7.json`
+
+| Group | Queries | Evidence | Owner |
+|---|---|---|---|
+| Vocabulary gap | para-01 to para-10 | fts 0/10, hybrid 10/10 | Done in 12b |
+| Assistant-only topic | follow-05 | fts miss; hybrid hit at rank 3 | S13-07 |
+| Classifier | chat-04 | "okay cool" sent to retrieval; hybrid adds junk (rec-migration, sum-onboarding) | S13-08 |
+| Ranking order | para-02 (rr 0.25), para-06 (0.33), para-08 (0.5), follow-03 (0.5) | hybrid MRR 0.931 | S13-05 |
+| Noise inside correct queries | exact-01 (5 selected, 1 right), multi-01, multi-04 | selected precision about 0.2; hybrid roughly doubles memory tokens (ltm-04 56 to 236, follow-03 38 to 192) | S13-06 |
+| Weak lexical match | para-06, para-10 (fts) | one incidental word retrieves an unrelated memory | S13-06 |
+| Length effect | long summaries | BM25 favours short facts (11a finding); fixtures only had 1 to 2 sentence summaries | S13-03 |
+| Latency | all hybrid queries | retrieval about 3 s, dominated by the query embedding call | P31 (documented) |
 
 ### Tasks
 
-- [ ] S13-01 Branch from `main`. Run `amco eval run --save pre-sprint-13`.
-- [ ] S13-02 Failure analysis: run `eval run --verbose` and group the misses (vocabulary gap, weak relevance, ranking order, classifier skip, follow-up). Write the table in SPRINT.md. Known starting misses from the 10b review: para-06 and para-10 retrieve unrelated memories (noise, relevant to R3), \follow-05` (topic only in an assistant reply, S13-07), `chat-04` (classifier, S13-08). `multi-term` selected precision is 0.275 in the baseline, the first concrete evidence for the relative cutoff.` Also from Sprint 11a: a long summary scores below a short fact for the same word under BM25 (see `test_a_long_summary_scores_lower_than_a_short_fact_for_the_same_word`).
-- [ ] S13-03 Grow the fixtures with every failure pattern found, including new `negative` and `followup` cases. Keep the `train` and `dev` split balanced. Add `ltm` fixtures with long summaries (five to ten sentences), because the 11a fixture summaries are one or two sentences and may understate the length effect.
-- [ ] S13-04 Thread an optional `weights` through `RetrievalOptions` into `rank_memories`, so the harness can try weights without the environment.
-- [ ] S13-05 Add `amco eval tune` (or a documented script): a coarse grid over the four weights, scored on `train`, with the `dev` score reported beside it. Output the top few settings, never auto-apply.
-- [ ] S13-06 Evaluate a relative relevance cutoff (drop candidates below a fraction of the best match) and a depth sweep (`DEFAULT_DEPTH` and `DEEP_DEPTH`). Report recall against memory tokens.
-- [ ] S13-07 Follow-ups: extend `analyze_task` to borrow recent assistant turns as well as user turns, trimmed to a short length, with the current message's terms still first (note the 12-term query cap in `search_candidates`). Add a fixture where the topic appears only in an assistant reply.
-- [ ] S13-08 Classifier: add the optional `expect_kind` labels to fixtures and report accuracy and a confusion table. Fix the misses that matter (multi-word greetings, question-like statements without `?`). Leave non-English input for 1.1 and say so.
-- [ ] S13-09 Apply only the changes that pass R1 and R2. Update defaults in `config.py` and `ame.py` constants, or make the new behaviors settings if the gain is small.
-- [ ] S13-10 Record a before and after table in PROGRESS.md (overall, per tag, `dev` only).
-- [ ] S13-11 Tests: one for each classifier change, assistant-turn borrowing, the cutoff (if adopted), and `tune` output format. Existing ranking tests must keep passing. Where a default weight changes, update `test_config.py` deliberately and note it.
+- [ ] S13-01 Branch from `main`. Run `amco eval run --save pre-sprint-13` and the hybrid equivalent.
+- [ ] S13-02 Failure analysis (table above).
+- [ ] S13-03 Grow the fixtures (11 queries, 4 memories incl. a long summary), keep train/dev about 30% dev, re-baseline both modes with unchanged code.
+- [ ] S13-04 Thread `weights` through `RetrievalOptions` (done in 12b; used by `eval tune`).
+- [ ] S13-05 `amco eval tune`: coarse grid over the four weights, train score with dev beside it, never applied.
+- [ ] S13-06 Relative cutoffs (`fts_min_ratio`, `vector_margin`) and the depth sweep; report hits against memory tokens.
+- [ ] S13-07 Follow-ups borrow a short piece of the last assistant reply (`AMCO_FOLLOWUP_ASSISTANT_CHARS`).
+- [ ] S13-08 Classifier: multi-word greetings and acknowledgements, question-like statements; confusion table in the report.
+- [ ] S13-09 Apply only the changes that pass R5 and R6.
+- [ ] S13-10 Before/after table in PROGRESS.md (overall, per tag, dev only).
+- [ ] S13-11 Tests for every change.
+- [ ] S13-12 Release v0.7.0 (section 9).
 
 ### Acceptance criteria
 
 1. A before and after table of eval scores is recorded, overall and on `dev`.
-2. New defaults replace old ones only if the benchmark improves on `dev`.
-3. A follow-up whose topic appeared only in the assistant's reply retrieves correctly.
+2. New defaults replace old ones only if R5 or R6 says so.
+3. A follow-up whose topic appeared only in the assistant's reply retrieves correctly (when adopted).
 4. Each classifier change has a test.
 
-**Demo:** `amco eval compare pre-sprint-13 tuned`
+**Demo:** `amco eval compare benchmarks/fts-baseline-0.7.json <your run>`
 
 **Release:** cut v0.7.0 using section 9.
 
@@ -848,6 +868,7 @@ Acceptance (12c): the perf numbers are recorded and the supported scale is writt
 | Scope creep from the deferred list | 1.0 slips | Deferred items need a recorded decision to return |
 | Hybrid adds noise (vector search has no natural cutoff) | False inclusion rises, prompts fill with junk | Similarity floor calibrated on the benchmark; eval reports false inclusion; default stays fts unless the ship rule clearly passes |
 | Embedding service latency and model swapping next to the chat model | Slow chat turns | Short query timeout, fallback to fts, measured in 12c |
+| Hybrid adds one embedding call per chat turn (about 3s seen in hybrid-0.7) | Slow chat turns on small machines | Opt-in; short query timeout; keep_alive; documented in the README |
 
 ---
 
@@ -910,3 +931,8 @@ Acceptance (12c): the perf numbers are recorded and the supported scale is writt
 | 2026-12-11 | Sprint 12b merged | Hybrid retrieval, fusion, fallbacks, eval support |
 | 2026-12-11 | Floor 0.40 and rrf chosen; hybrid is opt-in, default mode stays fts | Sweep result recorded in E12 |
 | 2026-12-11 | Sprint 12c scope extended: eval perf harness, shortened embeddings (opt-in), per-use timeouts, keep_alive, live test, parity guards | Open pushbacks from 12a and 12b (PROGRESS.md) |
+| 2026-12-13 | Sprint 12c merged; 256 dimensions rejected, default stays the model's own size | E13 |
+| 2026-12-13 | Sprint 13: fixtures grow first (66 queries, 41 memories), then both modes are re-baselined with unchanged code | R4; every later change is measured on the same dataset |
+| 2026-12-13 | Adoption rule R5 and weights rule R6 written before measuring | Same discipline as the 12b decision rule |
+| 2026-12-13 | Depths become settings; weights tuning is declared a sensitivity analysis | Most queries return fewer candidates than the depth |
+| 2026-12-13 | The 11a regression gate is replaced by a zero-loss gate against fts-baseline-0.7 | The dataset changed on purpose |

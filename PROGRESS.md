@@ -3,7 +3,7 @@
 Record of each sprint on the road from v0.5.0 to v1.0.0: what was added, changed, fixed and tested, and what comes next.
 
 Plan: `SPRINT.md` (local). Earlier history (Sprints 1 to 9, releases 0.1 to 0.5): `DEV_PROGRESS.md` (legacy, frozen, never edited again).
-Last updated: 2026-12-11.
+Last updated: 2026-12-13.
 
 ## How to use this file
 
@@ -24,8 +24,9 @@ Last updated: 2026-12-11.
 | 0.6 | Release | v0.6.0 | Done |
 | 0.7 | 12a | Embedder and vector store | Done |
 | 0.7 | 12b | Hybrid retrieval and measurement | Done |
-| 0.7 | 12c | Reliability and performance | In progress |
-| 0.7 | 13 | Ranking, follow-ups, classifier | Not started |
+| 0.7 | 12c | Reliability and performance | Done |
+| 0.7 | 13 | Ranking, follow-ups, classifier | In progress |
+| 0.7 | Release | v0.7.0 | Not started |
 | 0.8 | 14, 15 | Capture inbox and screening | Not started |
 | 0.9 | 16, 17 | Conflicts and maintenance | Not started |
 | 1.0 | 18 | Release | Not started |
@@ -590,7 +591,7 @@ New: `config_tests/test_embed_config`, `models_tests/test_ollama_embed`, `storag
 
 ### Results
 
-#### Real-model demo (Qwen3-Embedding-0.6B, 1024 dims):
+#### Real-model demo (Qwen3-Embedding-0.6B, 1024 dims. Cosine scores):
 
 **Query 1: "Which datastore holds our records?"**
 - Top match: db (0.558)
@@ -609,7 +610,7 @@ New: `config_tests/test_embed_config`, `models_tests/test_ollama_embed`, `storag
 - [x] A down embedder never breaks a save.
 - [x] Snapshots regenerated deliberately with diffs reviewed.
 - [x] Tests pass without Ollama; CI green on all four combinations.
-- [ ] Real-model demo recorded above.
+- [x] Real-model demo recorded above.
 
 ### Decisions made in this sprint
 
@@ -625,13 +626,13 @@ Qwen3-Embedding through Ollama; asymmetric query flag; one request per call; eve
 | P4 | Pushback | `AMCO_RETRIEVAL_MODE=hybrid` in 12a only enables write-time embedding, which is misleading. | **Resolved in 12b** (hybrid becomes real; documented). |
 | P5 | Problem | Vector search has no natural cutoff: without a floor, hybrid adds junk to every query, including negatives. | **Addressed in 12b** (`min_vector_score`, calibrated in Step 8). |
 | P6 | Pushback | RRF flattens `relevance` in the ranking formula (rank 1 vs. rank 10 differ ~13%), so confidence and usefulness can reorder neighbours. | **Measured in 12b** (RRF vs. weighted); Sprint 13 may re-normalize. |
-| P7 | Pushback | The query instruction text is a guess, not measured. | Open. Recorded in run metadata only as the env var name when set; test variants in Sprint 13. |
+| P7 | Pushback | The query instruction text is a guess, not measured. | Open. Sprint 13 decides what to do with instruction variants; it is now recorded in run metadata |
 | P8 | Pushback | Only `content` is embedded, not `category`. | Open. Sprint 13 experiment. |
-| P9 | Gap | Staleness covers model name, content hash and (at query time, from 12b) dimension, but not the query instruction or a future shortened-dimension setting under the same model name. | Known limit. If Matryoshka dimensions are adopted in 12c, put the dimension in the model identity. |
-| P10 | Risk | A pure-Python scan of 1024-dim vectors costs about 1 s per 10k memories. | 12c measures it; shortened dimensions are the first lever. |
-| P11 | Risk | Chat model and embedder in Ollama can swap in and out of memory; no `keep_alive` control. | 12c. |
-| P12 | Problem | `/remember`, `/summary` and `memory add` embed inline with the long document timeout, so a hung server delays the prompt after the save. | 12c (reindex UX and timeouts). |
-| P13 | Gap | CI cannot run the real embedder; the hybrid baseline is a locally produced committed file. | Accepted. Fakes cover logic; the real numbers live in `benchmarks/hybrid-0.7.json`. |
+| P9 | Gap | Staleness covers model name, content hash and (at query time, from 12b) dimension, but not the query instruction or a future shortened-dimension setting under the same model name. | Fixed in 12c: the dimension is part of the vector identity (model@dims) |
+| P10 | Risk | A pure-Python scan of 1024-dim vectors costs about 1 s per 10k memories. | Measured in 12c; speedups proven equal |
+| P11 | Risk | Chat model and embedder in Ollama can swap in and out of memory; no `keep_alive` control. | keep_alive pass-through added; guidance only |
+| P12 | Problem | `/remember`, `/summary` and `memory add` embed inline with the long document timeout, so a hung server delays the prompt after the save. | Fixed in 12c: 30s write timeout |
+| P13 | Gap | CI cannot run the real embedder; the hybrid baseline is a locally produced committed file. | Accepted. Fakes cover logic; the real numbers live in `benchmarks/hybrid-0.7.json`. Opt-in live test added|
 | P14 | Unverified claim | In 12a I said the demo queries "should come out on top". Not yet confirmed with real scores. | Closed: the two cosine scores could not be recovered; replaced by the live test in 12c |
 | P15 | Docs | New settings are not yet in the README configuration table. | Deferred until you ask (S18-11). |
 | P16 | Chore | Old tests are still in the flat `tests/` folder; old source files may still carry GPL headers. | Yours to migrate; I can give a header script on request. |
@@ -720,9 +721,79 @@ Floor 0.40 with RRF (decision rule written before the numbers). Hybrid is opt-in
 | P19 | Check | 45/45 hits is 11 more than the baseline, but only ten paraphrase queries exist | Verify in the flip list and record (Results) |
 | P20 | Problem | The one noisy query at 0.40 is `chat-04`: the classifier sends "okay cool" to retrieval and the vector side lets junk through | Sprint 13 (S13-08) |
 | P21 | Risk | The floor was chosen on the whole 55-query benchmark; one query is about 2 points | Record dev-only numbers; Sprint 13 re-checks on new fixtures (S13-03) |
-| P22 | Cost | A hybrid query opens three SQLite sessions plus the usage write | Measured by `eval perf` in 12c; merge only if it matters |
+| P22 | Cost | A hybrid query opens three SQLite sessions plus the usage write | Measured in 12c |
 | P23 | Problem | Fallback notes are visible only in `/why`; a silent fallback in normal chat goes unnoticed | Fixed in 12c (one note per session in chat) |
 
 ### What's Next
 
 Sprint 12c: performance numbers, speedups, shortened embeddings (opt-in), timeouts, live test, parity guards.
+
+---
+
+## Sprint 12c — Reliability and performance
+
+### Version and sprint
+
+- **Version:** 0.7 series
+- **Sprint:** 12c
+- **Branch:** `sprint-12c`
+- **Status:** Done. Merged to `main`; CI green.
+- **Depends on:** Sprint 12b
+
+### Goal
+
+Make hybrid retrieval measurable and robust: time it, speed up the scan without changing results, put limits on every wait, and guard Windows/Ubuntu parity.
+
+### Added
+
+- `amco eval perf`: seeded synthetic collections, times full-text, vector scan and hybrid with no Ollama; CI runs a small smoke step.
+- Faster vector scan: score on (id, vector) only, prebuilt struct decoder, `math.sumprod` when available; proven equal to a plain reference on both dot paths.
+- Per-use embedding timeouts (documents 120 s, one save 30 s, queries 20 s) with a timeout message that names the setting to raise; `AMCO_EMBED_KEEP_ALIVE`; `AMCO_EMBED_DIMENSIONS` (client-side shortening) with the dimension in the vector identity (`model@dims`).
+- Clearer `memory reindex --vectors` (count, batch size, rate, time left, how to continue).
+- Retrieval fallback notes shown once per chat session; the query instruction recorded in run metadata.
+- Parity guards (golden bytes, copied database, LF benchmarks, both dot paths) and an opt-in live test (`RUN_LIVE_OLLAMA_TESTS=1 pytest -m ollama`).
+
+### Changed
+
+- `DEFAULT_VECTOR_MIN_SCORE` is 0.40 (12b result). `dot` rejects vectors of different lengths. CLI snapshot regenerated (`eval perf` only).
+
+### Fixed
+
+- Nothing in shipped code beyond the above.
+
+### Tests
+
+New: `config_tests/test_embed_hardening_config`, `models_tests/test_ollama_embed_hardening`, `semantic_tests/test_semantic_write_timeout`, `evaluation_tests/test_eval_perf`, `evaluation_tests/test_eval_meta_instruction`, `storage_tests/test_vecmath_speed`, `storage_tests/test_vector_scan`, `cli_tests/test_cli_reindex_ux`, `cli_tests/test_cli_chat_notes`, `contract_tests/test_parity`, `live_tests/test_live_embedding` (opt-in).
+
+### Results
+
+Shortened embeddings: 256 dimensions performed badly against hybrid-0.7 at the 0.40 floor (the floor was calibrated at 1024 and was not re-swept), so shortening is not recommended. The full size (1024) gave similar performance to hybrid-0.7 with faster retrieval; since 1024 is the model's native size, the speed difference is not attributed to the dimension setting (more likely the scan speedups or a warm model). 
+
+### Acceptance Criteria
+
+- [x] Perf numbers recorded and supported scale written down.
+- [x] Speedups change no result.
+- [x] Reindex tells the user what is happening and how to continue.
+- [x] A hung embedder never blocks a save or a search for long.
+- [x] CI green on all four combinations.
+
+### Decisions made in this sprint
+
+Measure first; speedups must not change results; shortened embeddings opt-in with the dimension in the identity (rejected at 256); timeouts per use; keep_alive pass-through; fallback notes visible in chat; live test opt-in.
+
+### Problems and pushbacks found in review
+
+| ID | Type | What | Status |
+|---|---|---|---|
+| P24 | Pushback | Shortened embeddings shift cosine distributions, so the 0.40 floor fits 1024 dimensions only | Closed: 256 rejected (E13); defaults unchanged |
+| P25 | Limit | The synthetic benchmark uses random vectors: it measures cost, not quality | Documented in the table caption |
+| P26 | Limit | Every query re-reads and decodes every blob | Deferred to 1.1 (vector extension) |
+| P27 | Cost | Three SQLite sessions per hybrid query | Left alone; measured in `eval perf` |
+| P28 | Risk | keep_alive and model swapping depend on RAM and Ollama settings | Guidance only |
+| P29 | Gap | The live test needs a real Ollama | Accepted; run before each release |
+| P30 | Open | Old source files may still carry GPL headers; old tests still flat | Needs your check (commands in the Sprint 13 reply) |
+| P31 | Problem | hybrid-0.7 shows about 3 s per query in retrieval, almost all of it the query-embedding call, which `eval perf` does not measure | Documented; hybrid stays opt-in |
+
+### What's Next
+
+Sprint 13, then the v0.7.0 release.
