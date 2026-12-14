@@ -1,0 +1,3530 @@
+{
+  "format_version": 1,
+  "meta": {
+    "amco_version": "0.7.0",
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "sqlite_version": "3.45.3",
+    "fts5": true,
+    "mode": "hybrid",
+    "ranking_weights": {
+      "relevance": 0.65,
+      "confidence": 0.15,
+      "freshness": 0.05,
+      "usefulness": 0.15
+    },
+    "half_life_days": 180.0,
+    "context": {
+      "limit": 4096,
+      "reserved_output": 512,
+      "memory_cap": 1024
+    },
+    "followup": {
+      "min_terms": 3,
+      "turns": 2,
+      "assistant_chars": 0
+    },
+    "retrieval": {
+      "default_depth": 5,
+      "deep_depth": 8,
+      "extra_candidates": 3
+    },
+    "tags": [],
+    "amco_variables": [],
+    "created_at": "2026-12-14T16:00:45Z",
+    "note": "release-0.7.0 27d62fb",
+    "embed_model": "qwen3-embedding:0.6b",
+    "fusion": "rrf",
+    "rrf_k": 60,
+    "vector_weight": null,
+    "min_vector_score": 0.4,
+    "embed_instruction": "Given a question about a project, retrieve the stored memories that answer it",
+    "fts_min_ratio": null,
+    "vector_margin": null
+  },
+  "headline": {
+    "queries": 66,
+    "candidate_hits": "49/51 (96.1%)",
+    "selected_hits": "49/51 (96.1%)",
+    "candidate_mrr": 0.8807,
+    "false_inclusion": "1/15 (6.7%)",
+    "forbid_violations": "0/5 (0.0%)"
+  },
+  "suite": {
+    "fixture_name": "default",
+    "fixture_hash": "9f51165a121168f0a7d833d4bd537dc72a07381b418a0dddb77f2b2588d063c4",
+    "k": 5,
+    "results": [
+      {
+        "id": "exact-01",
+        "query": "What database does the project use?",
+        "tags": [
+          "exact"
+        ],
+        "split": "train",
+        "expect": [
+          "db-engine"
+        ],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "What database does the project use?",
+          "candidates": [
+            "db-engine",
+            "license",
+            "language",
+            "code-style",
+            "lt-orm-rationale",
+            "lt-vector-notes",
+            "rec-migration",
+            "lt-auth-choice"
+          ],
+          "selected": [
+            "db-engine",
+            "license",
+            "language",
+            "code-style",
+            "lt-orm-rationale"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 99,
+          "prompt_tokens": 187,
+          "retrieval_ms": 3089.4685000021127,
+          "total_ms": 3090.6153000032646
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "exact-02",
+        "query": "Do we use Typer or Click?",
+        "tags": [
+          "exact"
+        ],
+        "split": "train",
+        "expect": [
+          "cli-framework"
+        ],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "Do we use Typer or Click?",
+          "candidates": [
+            "cli-framework",
+            "code-style",
+            "lt-auth-choice"
+          ],
+          "selected": [
+            "cli-framework",
+            "code-style",
+            "lt-auth-choice"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 67,
+          "prompt_tokens": 154,
+          "retrieval_ms": 2994.1876999946544,
+          "total_ms": 2994.4421999971382
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.3333333333333333
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.3333333333333333
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "exact-03",
+        "query": "What is the default chat model?",
+        "tags": [
+          "exact"
+        ],
+        "split": "dev",
+        "expect": [
+          "model-default"
+        ],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "What is the default chat model?",
+          "candidates": [
+            "model-default",
+            "test-runner",
+            "context-window",
+            "lt-planning-long"
+          ],
+          "selected": [
+            "model-default",
+            "test-runner",
+            "context-window",
+            "lt-planning-long"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 211,
+          "prompt_tokens": 299,
+          "retrieval_ms": 3070.2554999952554,
+          "total_ms": 3070.775300002424
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.25
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.25
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "exact-04",
+        "query": "How big is the context window?",
+        "tags": [
+          "exact"
+        ],
+        "split": "train",
+        "expect": [
+          "context-window"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "How big is the context window?",
+          "candidates": [
+            "context-window",
+            "model-default",
+            "cli-framework"
+          ],
+          "selected": [
+            "context-window",
+            "model-default",
+            "cli-framework"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 63,
+          "prompt_tokens": 151,
+          "retrieval_ms": 3095.9354999940842,
+          "total_ms": 3096.1555000030785
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.3333333333333333
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.3333333333333333
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "exact-05",
+        "query": "What are the code style rules?",
+        "tags": [
+          "exact"
+        ],
+        "split": "train",
+        "expect": [
+          "code-style"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "What are the code style rules?",
+          "candidates": [
+            "code-style",
+            "code-freeze",
+            "docs-location",
+            "reviewer",
+            "branch-policy"
+          ],
+          "selected": [
+            "code-style",
+            "code-freeze",
+            "docs-location",
+            "reviewer",
+            "branch-policy"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 101,
+          "prompt_tokens": 190,
+          "retrieval_ms": 3082.504700003483,
+          "total_ms": 3082.8679999976885
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "stem-01",
+        "query": "Which tests need mocking?",
+        "tags": [
+          "stem"
+        ],
+        "split": "train",
+        "expect": [
+          "test-runner"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "Which tests need mocking?",
+          "candidates": [
+            "test-runner",
+            "lt-orm-rationale"
+          ],
+          "selected": [
+            "test-runner",
+            "lt-orm-rationale"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 46,
+          "prompt_tokens": 133,
+          "retrieval_ms": 3061.330500000622,
+          "total_ms": 3061.526599994977
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.5
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.5
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "stem-02",
+        "query": "When do we tag a release?",
+        "tags": [
+          "stem"
+        ],
+        "split": "dev",
+        "expect": [
+          "release-cadence"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "When do we tag a release?",
+          "candidates": [
+            "release-cadence"
+          ],
+          "selected": [
+            "release-cadence"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 18,
+          "prompt_tokens": 105,
+          "retrieval_ms": 3021.409200002381,
+          "total_ms": 3021.544700000959
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 1.0
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 1.0
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "stem-03",
+        "query": "Who commits directly to main?",
+        "tags": [
+          "stem"
+        ],
+        "split": "train",
+        "expect": [
+          "branch-policy"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "Who commits directly to main?",
+          "candidates": [
+            "branch-policy"
+          ],
+          "selected": [
+            "branch-policy"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 23,
+          "prompt_tokens": 112,
+          "retrieval_ms": 3000.9985999931814,
+          "total_ms": 3001.1045999999624
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 1.0
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 1.0
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "stem-04",
+        "query": "Which environments are running on a VPS?",
+        "tags": [
+          "stem"
+        ],
+        "split": "train",
+        "expect": [
+          "deploy-host"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "Which environments are running on a VPS?",
+          "candidates": [
+            "deploy-host",
+            "backup-0330",
+            "backup-0200",
+            "test-runner",
+            "rec-migration"
+          ],
+          "selected": [
+            "deploy-host",
+            "backup-0330",
+            "backup-0200",
+            "test-runner",
+            "rec-migration"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 102,
+          "prompt_tokens": 193,
+          "retrieval_ms": 3077.308100000664,
+          "total_ms": 3077.615100002731
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "multi-01",
+        "query": "Which Python version does the backend run on?",
+        "tags": [
+          "multi-term"
+        ],
+        "split": "train",
+        "expect": [
+          "language"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "Which Python version does the backend run on?",
+          "candidates": [
+            "language",
+            "test-runner",
+            "backup-0330",
+            "deploy-host",
+            "backup-0200",
+            "db-engine",
+            "model-default",
+            "code-style"
+          ],
+          "selected": [
+            "language",
+            "test-runner",
+            "backup-0330",
+            "deploy-host",
+            "backup-0200"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 81,
+          "prompt_tokens": 173,
+          "retrieval_ms": 3053.311699994083,
+          "total_ms": 3053.6093000046094
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "multi-02",
+        "query": "How many tokens are reserved for the reply?",
+        "tags": [
+          "multi-term"
+        ],
+        "split": "train",
+        "expect": [
+          "context-window"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "How many tokens are reserved for the reply?",
+          "candidates": [
+            "context-window",
+            "token-estimate",
+            "model-default",
+            "api-timeout-30",
+            "lt-cache-decision",
+            "api-timeout-60"
+          ],
+          "selected": [
+            "context-window",
+            "token-estimate",
+            "model-default",
+            "api-timeout-30",
+            "lt-cache-decision"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 109,
+          "prompt_tokens": 200,
+          "retrieval_ms": 2943.14669999585,
+          "total_ms": 2943.491099998937
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "multi-03",
+        "query": "Does the team sync happen every Monday?",
+        "tags": [
+          "multi-term"
+        ],
+        "split": "dev",
+        "expect": [
+          "meeting-day"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "Does the team sync happen every Monday?",
+          "candidates": [
+            "meeting-day",
+            "backup-0330",
+            "release-cadence",
+            "backup-0200",
+            "branch-policy",
+            "lt-planning-long",
+            "code-freeze",
+            "reviewer"
+          ],
+          "selected": [
+            "meeting-day",
+            "backup-0330",
+            "release-cadence",
+            "backup-0200",
+            "branch-policy"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 85,
+          "prompt_tokens": 175,
+          "retrieval_ms": 3038.340999999491,
+          "total_ms": 3038.677299999108
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "multi-04",
+        "query": "Is Ollama required to run the tests?",
+        "tags": [
+          "multi-term"
+        ],
+        "split": "train",
+        "expect": [
+          "test-runner"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "Is Ollama required to run the tests?",
+          "candidates": [
+            "test-runner",
+            "model-default",
+            "backup-0330",
+            "language",
+            "onb-checklist",
+            "deploy-host",
+            "backup-0200"
+          ],
+          "selected": [
+            "test-runner",
+            "model-default",
+            "backup-0330",
+            "language",
+            "onb-checklist"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 86,
+          "prompt_tokens": 176,
+          "retrieval_ms": 2987.109400004556,
+          "total_ms": 2987.3938000018825
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "para-01",
+        "query": "Which datastore holds our records?",
+        "tags": [
+          "paraphrase"
+        ],
+        "split": "train",
+        "expect": [
+          "db-engine"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "Which datastore holds our records?",
+          "candidates": [
+            "db-engine"
+          ],
+          "selected": [
+            "db-engine"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 20,
+          "prompt_tokens": 109,
+          "retrieval_ms": 2961.9269000031636,
+          "total_ms": 2962.042499995732
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 1.0
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 1.0
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "para-02",
+        "query": "Which dialect powers the application?",
+        "tags": [
+          "paraphrase"
+        ],
+        "split": "train",
+        "expect": [
+          "language"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "Which dialect powers the application?",
+          "candidates": [
+            "db-engine",
+            "model-default",
+            "deploy-host",
+            "language"
+          ],
+          "selected": [
+            "db-engine",
+            "model-default",
+            "deploy-host",
+            "language"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 70,
+          "prompt_tokens": 160,
+          "retrieval_ms": 3036.8582000010065,
+          "total_ms": 3037.1001999956206
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 0.25,
+          "precision": 0.25
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 0.25,
+          "precision": 0.25
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "para-03",
+        "query": "How do users drive the tool from a terminal?",
+        "tags": [
+          "paraphrase"
+        ],
+        "split": "dev",
+        "expect": [
+          "cli-framework"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "How do users drive the tool from a terminal?",
+          "candidates": [
+            "cli-framework"
+          ],
+          "selected": [
+            "cli-framework"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 19,
+          "prompt_tokens": 111,
+          "retrieval_ms": 3001.9900999977835,
+          "total_ms": 3002.117100004398
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 1.0
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 1.0
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "para-04",
+        "query": "How do we verify behaviour without a network service?",
+        "tags": [
+          "paraphrase"
+        ],
+        "split": "train",
+        "expect": [
+          "test-runner"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "How do we verify behaviour without a network service?",
+          "candidates": [
+            "test-runner",
+            "deploy-host",
+            "rec-migration",
+            "rec-audit"
+          ],
+          "selected": [
+            "test-runner",
+            "deploy-host",
+            "rec-migration",
+            "rec-audit"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 114,
+          "prompt_tokens": 208,
+          "retrieval_ms": 3057.30069999845,
+          "total_ms": 3057.69209999562
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.25
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.25
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "para-05",
+        "query": "Which neural network answers our questions?",
+        "tags": [
+          "paraphrase"
+        ],
+        "split": "train",
+        "expect": [
+          "model-default"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "Which neural network answers our questions?",
+          "candidates": [
+            "model-default"
+          ],
+          "selected": [
+            "model-default"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 19,
+          "prompt_tokens": 110,
+          "retrieval_ms": 3029.0511999992304,
+          "total_ms": 3029.176299998653
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 1.0
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 1.0
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "para-06",
+        "query": "How much text fits in a single prompt?",
+        "tags": [
+          "paraphrase"
+        ],
+        "split": "train",
+        "expect": [
+          "context-window"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "How much text fits in a single prompt?",
+          "candidates": [
+            "db-engine",
+            "model-default",
+            "context-window",
+            "token-estimate",
+            "code-style",
+            "onb-checklist",
+            "test-runner",
+            "api-timeout-30"
+          ],
+          "selected": [
+            "db-engine",
+            "model-default",
+            "context-window",
+            "token-estimate",
+            "code-style"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 107,
+          "prompt_tokens": 197,
+          "retrieval_ms": 3033.4606999967946,
+          "total_ms": 3033.8163999986136
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 0.3333333333333333,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 0.3333333333333333,
+          "precision": 0.2
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "para-07",
+        "query": "How often do we ship new versions?",
+        "tags": [
+          "paraphrase"
+        ],
+        "split": "dev",
+        "expect": [
+          "release-cadence"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "How often do we ship new versions?",
+          "candidates": [
+            "release-cadence",
+            "branch-policy",
+            "inv-policy",
+            "meeting-day",
+            "backup-0330",
+            "code-freeze",
+            "rec-migration"
+          ],
+          "selected": [
+            "release-cadence",
+            "branch-policy",
+            "inv-policy",
+            "meeting-day",
+            "backup-0330"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 89,
+          "prompt_tokens": 178,
+          "retrieval_ms": 3246.0110999963945,
+          "total_ms": 3246.327900000324
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "para-08",
+        "query": "What is the rule for pushing changes to the trunk?",
+        "tags": [
+          "paraphrase"
+        ],
+        "split": "train",
+        "expect": [
+          "branch-policy"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "What is the rule for pushing changes to the trunk?",
+          "candidates": [
+            "reviewer",
+            "branch-policy"
+          ],
+          "selected": [
+            "reviewer",
+            "branch-policy"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 43,
+          "prompt_tokens": 137,
+          "retrieval_ms": 3095.614999998361,
+          "total_ms": 3095.798200003628
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 0.5,
+          "precision": 0.5
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 0.5,
+          "precision": 0.5
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "para-09",
+        "query": "Which conditions allow others to reuse the software?",
+        "tags": [
+          "paraphrase"
+        ],
+        "split": "dev",
+        "expect": [
+          "license"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "Which conditions allow others to reuse the software?",
+          "candidates": [
+            "license"
+          ],
+          "selected": [
+            "license"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 18,
+          "prompt_tokens": 111,
+          "retrieval_ms": 3065.7684999969206,
+          "total_ms": 3065.901699999813
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 1.0
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 1.0
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "para-10",
+        "query": "Where does the pre-production environment live?",
+        "tags": [
+          "paraphrase"
+        ],
+        "split": "train",
+        "expect": [
+          "deploy-host"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "Where does the pre-production environment live?",
+          "candidates": [
+            "deploy-host",
+            "docs-location",
+            "onb-checklist",
+            "branch-policy"
+          ],
+          "selected": [
+            "deploy-host",
+            "docs-location",
+            "onb-checklist",
+            "branch-policy"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 75,
+          "prompt_tokens": 168,
+          "retrieval_ms": 3064.4542000009096,
+          "total_ms": 3064.715000000433
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.25
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.25
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "follow-01",
+        "query": "Is it fast?",
+        "tags": [
+          "followup"
+        ],
+        "split": "train",
+        "expect": [
+          "db-engine"
+        ],
+        "forbid": [],
+        "expect_kind": "followup",
+        "observation": {
+          "kind": "followup",
+          "wants_history": false,
+          "borrowed": true,
+          "depth": 5,
+          "search_text": "Is it fast? What database does the project use?",
+          "candidates": [
+            "db-engine",
+            "license",
+            "language",
+            "deploy-host",
+            "code-style",
+            "cache-ttl",
+            "model-default",
+            "lt-vector-notes"
+          ],
+          "selected": [
+            "db-engine",
+            "license",
+            "language",
+            "deploy-host",
+            "code-style"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 91,
+          "prompt_tokens": 186,
+          "retrieval_ms": 3086.3690999976825,
+          "total_ms": 3086.7342999990797
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "follow-02",
+        "query": "Why that size?",
+        "tags": [
+          "followup"
+        ],
+        "split": "dev",
+        "expect": [
+          "context-window"
+        ],
+        "forbid": [],
+        "expect_kind": "followup",
+        "observation": {
+          "kind": "followup",
+          "wants_history": false,
+          "borrowed": true,
+          "depth": 5,
+          "search_text": "Why that size? Tell me about the context window.",
+          "candidates": [
+            "context-window"
+          ],
+          "selected": [
+            "context-window"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 25,
+          "prompt_tokens": 123,
+          "retrieval_ms": 3101.866599994537,
+          "total_ms": 3102.016299999377
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 1.0
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 1.0
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "follow-03",
+        "query": "Anything else?",
+        "tags": [
+          "followup"
+        ],
+        "split": "train",
+        "expect": [
+          "release-cadence"
+        ],
+        "forbid": [],
+        "expect_kind": "followup",
+        "observation": {
+          "kind": "followup",
+          "wants_history": false,
+          "borrowed": true,
+          "depth": 8,
+          "search_text": "Anything else? Write the release notes",
+          "candidates": [
+            "docs-location",
+            "release-cadence",
+            "code-style",
+            "language",
+            "rec-migration",
+            "sum-onboarding",
+            "rec-audit"
+          ],
+          "selected": [
+            "docs-location",
+            "release-cadence",
+            "code-style",
+            "language",
+            "rec-migration",
+            "sum-onboarding",
+            "rec-audit"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 192,
+          "prompt_tokens": 290,
+          "retrieval_ms": 2972.1802999993088,
+          "total_ms": 2972.80000000319
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 0.5,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 0.5,
+          "precision": 0.14285714285714285
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "follow-04",
+        "query": "And for hotfixes?",
+        "tags": [
+          "followup"
+        ],
+        "split": "dev",
+        "expect": [
+          "branch-policy"
+        ],
+        "forbid": [],
+        "expect_kind": "followup",
+        "observation": {
+          "kind": "followup",
+          "wants_history": false,
+          "borrowed": true,
+          "depth": 5,
+          "search_text": "And for hotfixes? How do we handle branches?",
+          "candidates": [
+            "branch-policy",
+            "code-freeze",
+            "reviewer"
+          ],
+          "selected": [
+            "branch-policy",
+            "code-freeze",
+            "reviewer"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 59,
+          "prompt_tokens": 160,
+          "retrieval_ms": 3073.267500003567,
+          "total_ms": 3073.4616000045207
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.3333333333333333
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.3333333333333333
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "follow-05",
+        "query": "How was it fixed?",
+        "tags": [
+          "followup",
+          "assistant-followup"
+        ],
+        "split": "train",
+        "expect": [
+          "lt-incident"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "followup",
+          "wants_history": false,
+          "borrowed": true,
+          "depth": 5,
+          "search_text": "How was it fixed? What should I know about reliability?",
+          "candidates": [
+            "branch-policy",
+            "rec-migration",
+            "lt-incident",
+            "cache-ttl",
+            "rec-audit",
+            "lt-cache-decision",
+            "sum-pricing",
+            "lt-auth-choice"
+          ],
+          "selected": [
+            "branch-policy",
+            "rec-migration",
+            "lt-incident",
+            "cache-ttl",
+            "rec-audit"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 139,
+          "prompt_tokens": 246,
+          "retrieval_ms": 3022.4546999961603,
+          "total_ms": 3022.8188000037335
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 0.3333333333333333,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 0.3333333333333333,
+          "precision": 0.2
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "hist-01",
+        "query": "What did we decide last time about JWT?",
+        "tags": [
+          "history"
+        ],
+        "split": "train",
+        "expect": [
+          "lt-auth-choice"
+        ],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": true,
+          "borrowed": false,
+          "depth": 8,
+          "search_text": "What did we decide last time about JWT?",
+          "candidates": [
+            "lt-planning-long",
+            "lt-auth-choice",
+            "sum-onboarding",
+            "rec-migration",
+            "lt-cache-decision",
+            "rec-audit"
+          ],
+          "selected": [
+            "lt-planning-long",
+            "lt-auth-choice",
+            "sum-onboarding",
+            "rec-migration",
+            "lt-cache-decision",
+            "rec-audit"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 316,
+          "prompt_tokens": 405,
+          "retrieval_ms": 3097.090000002936,
+          "total_ms": 3098.0578000016976
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 0.5,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 0.5,
+          "precision": 0.16666666666666666
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "hist-02",
+        "query": "Why did we reject the ORM previously?",
+        "tags": [
+          "history"
+        ],
+        "split": "dev",
+        "expect": [
+          "lt-orm-rationale"
+        ],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": true,
+          "borrowed": false,
+          "depth": 8,
+          "search_text": "Why did we reject the ORM previously?",
+          "candidates": [
+            "lt-orm-rationale",
+            "rec-migration"
+          ],
+          "selected": [
+            "lt-orm-rationale",
+            "rec-migration"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 60,
+          "prompt_tokens": 150,
+          "retrieval_ms": 3025.1815999945393,
+          "total_ms": 3025.371899995662
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.5
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.5
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "hist-03",
+        "query": "What caused the outage back then?",
+        "tags": [
+          "history"
+        ],
+        "split": "train",
+        "expect": [
+          "lt-incident"
+        ],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": true,
+          "borrowed": false,
+          "depth": 8,
+          "search_text": "What caused the outage back then?",
+          "candidates": [
+            "lt-incident",
+            "backup-0330",
+            "lt-cache-decision",
+            "rec-migration"
+          ],
+          "selected": [
+            "lt-incident",
+            "backup-0330",
+            "lt-cache-decision",
+            "rec-migration"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 101,
+          "prompt_tokens": 190,
+          "retrieval_ms": 3040.527299999667,
+          "total_ms": 3040.773699998681
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.25
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.25
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "hist-04",
+        "query": "Did we ever try a vector index before?",
+        "tags": [
+          "history"
+        ],
+        "split": "train",
+        "expect": [
+          "lt-vector-notes"
+        ],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": true,
+          "borrowed": false,
+          "depth": 8,
+          "search_text": "Did we ever try a vector index before?",
+          "candidates": [
+            "lt-vector-notes",
+            "db-engine",
+            "reviewer",
+            "lt-orm-rationale",
+            "lt-incident"
+          ],
+          "selected": [
+            "lt-vector-notes",
+            "db-engine",
+            "reviewer",
+            "lt-orm-rationale",
+            "lt-incident"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 113,
+          "prompt_tokens": 203,
+          "retrieval_ms": 3141.646199997922,
+          "total_ms": 3141.9533000007505
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "super-01",
+        "query": "What format is the nightly export?",
+        "tags": [
+          "superseded"
+        ],
+        "split": "dev",
+        "expect": [
+          "export-jsonl"
+        ],
+        "forbid": [
+          "export-csv"
+        ],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "What format is the nightly export?",
+          "candidates": [
+            "export-jsonl",
+            "backup-0330",
+            "backup-0200",
+            "logs-a",
+            "rec-migration",
+            "logs-b"
+          ],
+          "selected": [
+            "export-jsonl",
+            "backup-0330",
+            "backup-0200",
+            "logs-a",
+            "rec-migration"
+          ],
+          "skipped": [
+            [
+              "logs-b",
+              "duplicate of logs-a"
+            ]
+          ],
+          "conflicts": [],
+          "memory_tokens": 99,
+          "prompt_tokens": 188,
+          "retrieval_ms": 3116.699099999096,
+          "total_ms": 3116.9900999957463
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "super-02",
+        "query": "When is the team sync?",
+        "tags": [
+          "superseded"
+        ],
+        "split": "train",
+        "expect": [
+          "meeting-day"
+        ],
+        "forbid": [
+          "meeting-day-old"
+        ],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "When is the team sync?",
+          "candidates": [
+            "meeting-day",
+            "backup-0330",
+            "release-cadence",
+            "code-freeze",
+            "backup-0200",
+            "lt-planning-long",
+            "rec-migration"
+          ],
+          "selected": [
+            "meeting-day",
+            "backup-0330",
+            "release-cadence",
+            "code-freeze",
+            "backup-0200"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 78,
+          "prompt_tokens": 164,
+          "retrieval_ms": 3056.9382999965455,
+          "total_ms": 3057.3004000034416
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "expired-01",
+        "query": "When is the investor demo?",
+        "tags": [
+          "expired"
+        ],
+        "split": "train",
+        "expect": [],
+        "forbid": [
+          "demo-friday"
+        ],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "When is the investor demo?",
+          "candidates": [],
+          "selected": [],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 0,
+          "prompt_tokens": 95,
+          "retrieval_ms": 3069.300299997849,
+          "total_ms": 3069.429200004379
+        },
+        "candidates": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "selected": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "forbidden_selected": [],
+        "false_inclusion": false,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "expired-02",
+        "query": "When does the code freeze start?",
+        "tags": [
+          "expired"
+        ],
+        "split": "dev",
+        "expect": [
+          "code-freeze"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "When does the code freeze start?",
+          "candidates": [
+            "code-freeze",
+            "branch-policy",
+            "code-style"
+          ],
+          "selected": [
+            "code-freeze",
+            "branch-policy",
+            "code-style"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 61,
+          "prompt_tokens": 149,
+          "retrieval_ms": 3085.602999999537,
+          "total_ms": 3085.8044999986305
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.3333333333333333
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.3333333333333333
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "dup-01",
+        "query": "How long are logs kept?",
+        "tags": [
+          "duplicate"
+        ],
+        "split": "train",
+        "expect": [
+          "logs-a"
+        ],
+        "forbid": [
+          "logs-b"
+        ],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "How long are logs kept?",
+          "candidates": [
+            "logs-a",
+            "logs-b",
+            "webhook-log"
+          ],
+          "selected": [
+            "logs-a",
+            "webhook-log"
+          ],
+          "skipped": [
+            [
+              "logs-b",
+              "duplicate of logs-a"
+            ]
+          ],
+          "conflicts": [],
+          "memory_tokens": 36,
+          "prompt_tokens": 122,
+          "retrieval_ms": 3092.220599995926,
+          "total_ms": 3092.3516000038944
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.3333333333333333
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.5
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "conflict-01",
+        "query": "What is the API timeout for requests?",
+        "tags": [
+          "conflict"
+        ],
+        "split": "dev",
+        "expect": [
+          "api-timeout-30",
+          "api-timeout-60"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "What is the API timeout for requests?",
+          "candidates": [
+            "api-timeout-30",
+            "api-timeout-60",
+            "model-default",
+            "reviewer",
+            "cache-ttl",
+            "context-window",
+            "test-runner",
+            "code-style"
+          ],
+          "selected": [
+            "api-timeout-30",
+            "api-timeout-60",
+            "model-default",
+            "reviewer",
+            "cache-ttl"
+          ],
+          "skipped": [],
+          "conflicts": [
+            [
+              "api-timeout-30",
+              "api-timeout-60"
+            ]
+          ],
+          "memory_tokens": 88,
+          "prompt_tokens": 211,
+          "retrieval_ms": 3193.4882999994443,
+          "total_ms": 3193.786900003033
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.4
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.4
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "conflict-02",
+        "query": "When do backups run?",
+        "tags": [
+          "conflict"
+        ],
+        "split": "train",
+        "expect": [
+          "backup-0200",
+          "backup-0330"
+        ],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "When do backups run?",
+          "candidates": [
+            "backup-0330",
+            "backup-0200",
+            "deploy-host",
+            "meeting-day",
+            "test-runner",
+            "logs-a",
+            "code-freeze",
+            "release-cadence"
+          ],
+          "selected": [
+            "backup-0330",
+            "backup-0200",
+            "deploy-host",
+            "meeting-day",
+            "test-runner"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 82,
+          "prompt_tokens": 167,
+          "retrieval_ms": 3112.3156000030576,
+          "total_ms": 3112.6189999995404
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.4
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.4
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "neg-01",
+        "query": "What is the capital of Australia?",
+        "tags": [
+          "negative"
+        ],
+        "split": "train",
+        "expect": [],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "What is the capital of Australia?",
+          "candidates": [],
+          "selected": [],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 0,
+          "prompt_tokens": 97,
+          "retrieval_ms": 3098.203800000192,
+          "total_ms": 3098.3151999971597
+        },
+        "candidates": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "selected": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "forbidden_selected": [],
+        "false_inclusion": false,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "neg-02",
+        "query": "Explain how photosynthesis works",
+        "tags": [
+          "negative"
+        ],
+        "split": "dev",
+        "expect": [],
+        "forbid": [],
+        "expect_kind": "instruction",
+        "observation": {
+          "kind": "instruction",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "Explain how photosynthesis works",
+          "candidates": [],
+          "selected": [],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 0,
+          "prompt_tokens": 96,
+          "retrieval_ms": 3301.06700000033,
+          "total_ms": 3301.2664999987464
+        },
+        "candidates": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "selected": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "forbidden_selected": [],
+        "false_inclusion": false,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "neg-03",
+        "query": "Who won the football match yesterday?",
+        "tags": [
+          "negative"
+        ],
+        "split": "train",
+        "expect": [],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "Who won the football match yesterday?",
+          "candidates": [],
+          "selected": [],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 0,
+          "prompt_tokens": 98,
+          "retrieval_ms": 3044.8776000048383,
+          "total_ms": 3045.032699999865
+        },
+        "candidates": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "selected": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "forbidden_selected": [],
+        "false_inclusion": false,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "neg-04",
+        "query": "What is the weather like in Cebu?",
+        "tags": [
+          "negative"
+        ],
+        "split": "train",
+        "expect": [],
+        "forbid": [],
+        "expect_kind": null,
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "What is the weather like in Cebu?",
+          "candidates": [],
+          "selected": [],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 0,
+          "prompt_tokens": 97,
+          "retrieval_ms": 3196.766500004742,
+          "total_ms": 3196.948299999349
+        },
+        "candidates": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "selected": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "forbidden_selected": [],
+        "false_inclusion": false,
+        "kind_ok": null,
+        "history_ok": true
+      },
+      {
+        "id": "chat-01",
+        "query": "hello there",
+        "tags": [
+          "chitchat"
+        ],
+        "split": "dev",
+        "expect": [],
+        "forbid": [],
+        "expect_kind": "chitchat",
+        "observation": {
+          "kind": "chitchat",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 0,
+          "search_text": "hello there",
+          "candidates": [],
+          "selected": [],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 0,
+          "prompt_tokens": 91,
+          "retrieval_ms": 0.03819999983534217,
+          "total_ms": 0.12199999764561653
+        },
+        "candidates": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "selected": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "forbidden_selected": [],
+        "false_inclusion": false,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "chat-02",
+        "query": "thanks!",
+        "tags": [
+          "chitchat"
+        ],
+        "split": "train",
+        "expect": [],
+        "forbid": [],
+        "expect_kind": "chitchat",
+        "observation": {
+          "kind": "chitchat",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 0,
+          "search_text": "thanks!",
+          "candidates": [],
+          "selected": [],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 0,
+          "prompt_tokens": 90,
+          "retrieval_ms": 0.0037999998312443495,
+          "total_ms": 0.05190000229049474
+        },
+        "candidates": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "selected": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "forbidden_selected": [],
+        "false_inclusion": false,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "chat-03",
+        "query": "thank you so much",
+        "tags": [
+          "chitchat"
+        ],
+        "split": "train",
+        "expect": [],
+        "forbid": [],
+        "expect_kind": "chitchat",
+        "observation": {
+          "kind": "chitchat",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 0,
+          "search_text": "thank you so much",
+          "candidates": [],
+          "selected": [],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 0,
+          "prompt_tokens": 93,
+          "retrieval_ms": 0.0027999994927085936,
+          "total_ms": 0.04739999712910503
+        },
+        "candidates": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "selected": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "forbidden_selected": [],
+        "false_inclusion": false,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "chat-04",
+        "query": "okay cool",
+        "tags": [
+          "chitchat"
+        ],
+        "split": "train",
+        "expect": [],
+        "forbid": [],
+        "expect_kind": "chitchat",
+        "observation": {
+          "kind": "chitchat",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 0,
+          "search_text": "okay cool",
+          "candidates": [],
+          "selected": [],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 0,
+          "prompt_tokens": 91,
+          "retrieval_ms": 0.0032000025385059416,
+          "total_ms": 0.0501000031363219
+        },
+        "candidates": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "selected": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "forbidden_selected": [],
+        "false_inclusion": false,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "ltm-01",
+        "query": "What did we agree last time about overdue invoices?",
+        "tags": [
+          "ltm"
+        ],
+        "split": "train",
+        "expect": [
+          "sum-invoices"
+        ],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": true,
+          "borrowed": false,
+          "depth": 8,
+          "search_text": "What did we agree last time about overdue invoices?",
+          "candidates": [
+            "sum-invoices",
+            "inv-policy",
+            "sum-onboarding",
+            "lt-planning-long",
+            "rec-migration",
+            "backup-0330",
+            "sum-pricing",
+            "code-freeze",
+            "meeting-day",
+            "lt-cache-decision",
+            "lt-incident"
+          ],
+          "selected": [
+            "sum-invoices",
+            "inv-policy",
+            "sum-onboarding",
+            "lt-planning-long",
+            "rec-migration",
+            "backup-0330",
+            "sum-pricing",
+            "code-freeze"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 346,
+          "prompt_tokens": 439,
+          "retrieval_ms": 3066.354999995383,
+          "total_ms": 3067.5903000010294
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.125
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "ltm-02",
+        "query": "What did we agree earlier about the onboarding video?",
+        "tags": [
+          "ltm"
+        ],
+        "split": "train",
+        "expect": [
+          "sum-onboarding"
+        ],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": true,
+          "borrowed": false,
+          "depth": 8,
+          "search_text": "What did we agree earlier about the onboarding video?",
+          "candidates": [
+            "sum-onboarding",
+            "onb-checklist",
+            "lt-planning-long",
+            "sum-invoices",
+            "rec-audit",
+            "rec-migration"
+          ],
+          "selected": [
+            "sum-onboarding",
+            "onb-checklist",
+            "lt-planning-long",
+            "sum-invoices",
+            "rec-audit",
+            "rec-migration"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 320,
+          "prompt_tokens": 414,
+          "retrieval_ms": 3175.4578999971272,
+          "total_ms": 3176.4899999980116
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.16666666666666666
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "ltm-03",
+        "query": "Why did we pick a flat monthly plan previously?",
+        "tags": [
+          "ltm"
+        ],
+        "split": "dev",
+        "expect": [
+          "sum-pricing"
+        ],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": true,
+          "borrowed": false,
+          "depth": 8,
+          "search_text": "Why did we pick a flat monthly plan previously?",
+          "candidates": [
+            "sum-pricing",
+            "lt-planning-long",
+            "rec-migration",
+            "inv-policy",
+            "lt-cache-decision"
+          ],
+          "selected": [
+            "sum-pricing",
+            "lt-planning-long",
+            "rec-migration",
+            "inv-policy",
+            "lt-cache-decision"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 261,
+          "prompt_tokens": 353,
+          "retrieval_ms": 3313.4747999938554,
+          "total_ms": 3314.1981000007945
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "ltm-04",
+        "query": "What happened with the hosting provider migration before?",
+        "tags": [
+          "ltm"
+        ],
+        "split": "train",
+        "expect": [
+          "rec-migration"
+        ],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": true,
+          "borrowed": false,
+          "depth": 8,
+          "search_text": "What happened with the hosting provider migration before?",
+          "candidates": [
+            "rec-migration",
+            "lt-planning-long",
+            "reviewer",
+            "deploy-host",
+            "sum-onboarding",
+            "lt-incident",
+            "rec-audit",
+            "sum-pricing",
+            "lt-auth-choice"
+          ],
+          "selected": [
+            "rec-migration",
+            "lt-planning-long",
+            "reviewer",
+            "deploy-host",
+            "sum-onboarding",
+            "lt-incident",
+            "rec-audit",
+            "sum-pricing"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 355,
+          "prompt_tokens": 450,
+          "retrieval_ms": 3300.40430000372,
+          "total_ms": 3301.7712000000756
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.125
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "ltm-05",
+        "query": "What did the accessibility audit find back then?",
+        "tags": [
+          "ltm"
+        ],
+        "split": "train",
+        "expect": [
+          "rec-audit"
+        ],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": true,
+          "borrowed": false,
+          "depth": 8,
+          "search_text": "What did the accessibility audit find back then?",
+          "candidates": [
+            "rec-audit",
+            "lt-planning-long",
+            "webhook-log",
+            "sum-onboarding",
+            "rec-migration",
+            "lt-incident"
+          ],
+          "selected": [
+            "rec-audit",
+            "lt-planning-long",
+            "webhook-log",
+            "sum-onboarding",
+            "rec-migration",
+            "lt-incident"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 303,
+          "prompt_tokens": 394,
+          "retrieval_ms": 3201.353799995559,
+          "total_ms": 3202.4669000020367
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.16666666666666666
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "ltm-06",
+        "query": "When are invoices issued?",
+        "tags": [
+          "ltm"
+        ],
+        "split": "train",
+        "expect": [
+          "inv-policy"
+        ],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "When are invoices issued?",
+          "candidates": [
+            "inv-policy",
+            "sum-invoices",
+            "release-cadence"
+          ],
+          "selected": [
+            "inv-policy",
+            "sum-invoices",
+            "release-cadence"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 78,
+          "prompt_tokens": 166,
+          "retrieval_ms": 3195.0891999949818,
+          "total_ms": 3195.432199994684
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.3333333333333333
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.3333333333333333
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "ltm-07",
+        "query": "How many steps are in the onboarding checklist?",
+        "tags": [
+          "ltm"
+        ],
+        "split": "dev",
+        "expect": [
+          "onb-checklist"
+        ],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "How many steps are in the onboarding checklist?",
+          "candidates": [
+            "onb-checklist",
+            "sum-onboarding",
+            "rec-audit"
+          ],
+          "selected": [
+            "onb-checklist",
+            "sum-onboarding",
+            "rec-audit"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 97,
+          "prompt_tokens": 189,
+          "retrieval_ms": 3220.8236000005854,
+          "total_ms": 3221.0689000057755
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.3333333333333333
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.3333333333333333
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "ltm-08",
+        "query": "What did we discuss last time about quantum computing?",
+        "tags": [
+          "negative",
+          "ltm"
+        ],
+        "split": "dev",
+        "expect": [],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": true,
+          "borrowed": false,
+          "depth": 8,
+          "search_text": "What did we discuss last time about quantum computing?",
+          "candidates": [
+            "lt-planning-long"
+          ],
+          "selected": [
+            "lt-planning-long"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 145,
+          "prompt_tokens": 239,
+          "retrieval_ms": 3136.3629000043147,
+          "total_ms": 3136.5675999986706
+        },
+        "candidates": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "selected": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "forbidden_selected": [],
+        "false_inclusion": true,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "chat-05",
+        "query": "good morning",
+        "tags": [
+          "chitchat"
+        ],
+        "split": "train",
+        "expect": [],
+        "forbid": [],
+        "expect_kind": "chitchat",
+        "observation": {
+          "kind": "chitchat",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 0,
+          "search_text": "good morning",
+          "candidates": [],
+          "selected": [],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 0,
+          "prompt_tokens": 91,
+          "retrieval_ms": 0.03590000414988026,
+          "total_ms": 0.12179999612271786
+        },
+        "candidates": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "selected": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "forbidden_selected": [],
+        "false_inclusion": false,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "chat-06",
+        "query": "great, thank you",
+        "tags": [
+          "chitchat"
+        ],
+        "split": "dev",
+        "expect": [],
+        "forbid": [],
+        "expect_kind": "chitchat",
+        "observation": {
+          "kind": "chitchat",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 0,
+          "search_text": "great, thank you",
+          "candidates": [],
+          "selected": [],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 0,
+          "prompt_tokens": 92,
+          "retrieval_ms": 0.004699999408330768,
+          "total_ms": 0.0644999963697046
+        },
+        "candidates": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "selected": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "forbidden_selected": [],
+        "false_inclusion": false,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "chat-07",
+        "query": "alright thanks a lot",
+        "tags": [
+          "chitchat"
+        ],
+        "split": "train",
+        "expect": [],
+        "forbid": [],
+        "expect_kind": "chitchat",
+        "observation": {
+          "kind": "chitchat",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 0,
+          "search_text": "alright thanks a lot",
+          "candidates": [],
+          "selected": [],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 0,
+          "prompt_tokens": 93,
+          "retrieval_ms": 0.0042000028770416975,
+          "total_ms": 0.11950000043725595
+        },
+        "candidates": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "selected": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "forbidden_selected": [],
+        "false_inclusion": false,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "kind-01",
+        "query": "Tell me about the nightly export",
+        "tags": [
+          "superseded"
+        ],
+        "split": "dev",
+        "expect": [
+          "export-jsonl"
+        ],
+        "forbid": [
+          "export-csv"
+        ],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "Tell me about the nightly export",
+          "candidates": [
+            "export-jsonl",
+            "backup-0330",
+            "backup-0200",
+            "rec-migration"
+          ],
+          "selected": [
+            "export-jsonl",
+            "backup-0330",
+            "backup-0200",
+            "rec-migration"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 81,
+          "prompt_tokens": 169,
+          "retrieval_ms": 3086.6842000032193,
+          "total_ms": 3087.0733999981894
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.25
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.25
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "kind-02",
+        "query": "I wonder what the default chat model is",
+        "tags": [
+          "exact"
+        ],
+        "split": "train",
+        "expect": [
+          "model-default"
+        ],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "I wonder what the default chat model is",
+          "candidates": [
+            "model-default",
+            "test-runner",
+            "context-window",
+            "token-estimate",
+            "lt-planning-long"
+          ],
+          "selected": [
+            "model-default",
+            "test-runner",
+            "context-window",
+            "token-estimate",
+            "lt-planning-long"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 232,
+          "prompt_tokens": 322,
+          "retrieval_ms": 3098.2701999964775,
+          "total_ms": 3098.969800004852
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "neg-05",
+        "query": "How do I bake sourdough bread at home?",
+        "tags": [
+          "negative"
+        ],
+        "split": "train",
+        "expect": [],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "How do I bake sourdough bread at home?",
+          "candidates": [],
+          "selected": [],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 0,
+          "prompt_tokens": 98,
+          "retrieval_ms": 3050.4356999954325,
+          "total_ms": 3050.569999999425
+        },
+        "candidates": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "selected": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "forbidden_selected": [],
+        "false_inclusion": false,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "neg-06",
+        "query": "What is the tallest mountain in the world?",
+        "tags": [
+          "negative"
+        ],
+        "split": "dev",
+        "expect": [],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "What is the tallest mountain in the world?",
+          "candidates": [],
+          "selected": [],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 0,
+          "prompt_tokens": 99,
+          "retrieval_ms": 3075.4213000036543,
+          "total_ms": 3075.558700002148
+        },
+        "candidates": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "selected": {
+          "recall": null,
+          "hit": null,
+          "reciprocal_rank": null,
+          "precision": null
+        },
+        "forbidden_selected": [],
+        "false_inclusion": false,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "follow-06",
+        "query": "Why did we pick that?",
+        "tags": [
+          "followup",
+          "assistant-followup"
+        ],
+        "split": "train",
+        "expect": [
+          "lt-cache-decision"
+        ],
+        "forbid": [],
+        "expect_kind": "followup",
+        "observation": {
+          "kind": "followup",
+          "wants_history": true,
+          "borrowed": true,
+          "depth": 8,
+          "search_text": "Why did we pick that? Can you explain that setting?",
+          "candidates": [],
+          "selected": [],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 0,
+          "prompt_tokens": 114,
+          "retrieval_ms": 3070.30769999983,
+          "total_ms": 3070.4752999954508
+        },
+        "candidates": {
+          "recall": 0.0,
+          "hit": false,
+          "reciprocal_rank": 0.0,
+          "precision": null
+        },
+        "selected": {
+          "recall": 0.0,
+          "hit": false,
+          "reciprocal_rank": 0.0,
+          "precision": null
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "follow-07",
+        "query": "Is that still valid?",
+        "tags": [
+          "followup",
+          "assistant-followup"
+        ],
+        "split": "dev",
+        "expect": [
+          "sum-invoices"
+        ],
+        "forbid": [],
+        "expect_kind": "followup",
+        "observation": {
+          "kind": "followup",
+          "wants_history": false,
+          "borrowed": true,
+          "depth": 5,
+          "search_text": "Is that still valid? What else should I double check?",
+          "candidates": [
+            "onb-checklist",
+            "lt-planning-long",
+            "deploy-host",
+            "rec-audit",
+            "rec-migration",
+            "cache-ttl",
+            "branch-policy",
+            "lt-cache-decision"
+          ],
+          "selected": [
+            "onb-checklist",
+            "lt-planning-long",
+            "deploy-host",
+            "rec-audit",
+            "rec-migration"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 253,
+          "prompt_tokens": 364,
+          "retrieval_ms": 3087.1814000056474,
+          "total_ms": 3087.8505000000587
+        },
+        "candidates": {
+          "recall": 0.0,
+          "hit": false,
+          "reciprocal_rank": 0.0,
+          "precision": 0.0
+        },
+        "selected": {
+          "recall": 0.0,
+          "hit": false,
+          "reciprocal_rank": 0.0,
+          "precision": 0.0
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "ltm-09",
+        "query": "What did we decide last time about webhook signing?",
+        "tags": [
+          "ltm"
+        ],
+        "split": "train",
+        "expect": [
+          "lt-planning-long"
+        ],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": true,
+          "borrowed": false,
+          "depth": 8,
+          "search_text": "What did we decide last time about webhook signing?",
+          "candidates": [
+            "lt-planning-long",
+            "webhook-log",
+            "lt-auth-choice",
+            "sum-onboarding",
+            "rec-migration",
+            "model-default",
+            "release-cadence",
+            "context-window",
+            "meeting-day",
+            "rec-audit",
+            "sum-pricing"
+          ],
+          "selected": [
+            "lt-planning-long",
+            "webhook-log",
+            "lt-auth-choice",
+            "sum-onboarding",
+            "rec-migration",
+            "model-default",
+            "release-cadence",
+            "context-window"
+          ],
+          "skipped": [],
+          "conflicts": [],
+          "memory_tokens": 328,
+          "prompt_tokens": 420,
+          "retrieval_ms": 3093.92719999596,
+          "total_ms": 3095.0627000056556
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 1.0,
+          "precision": 0.125
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      },
+      {
+        "id": "ltm-10",
+        "query": "How long is the retention period for chat transcripts?",
+        "tags": [
+          "ltm"
+        ],
+        "split": "dev",
+        "expect": [
+          "lt-planning-long"
+        ],
+        "forbid": [],
+        "expect_kind": "question",
+        "observation": {
+          "kind": "question",
+          "wants_history": false,
+          "borrowed": false,
+          "depth": 5,
+          "search_text": "How long is the retention period for chat transcripts?",
+          "candidates": [
+            "model-default",
+            "lt-planning-long",
+            "logs-a",
+            "cache-ttl",
+            "context-window",
+            "logs-b"
+          ],
+          "selected": [
+            "model-default",
+            "lt-planning-long",
+            "logs-a",
+            "cache-ttl",
+            "context-window"
+          ],
+          "skipped": [
+            [
+              "logs-b",
+              "duplicate of logs-a"
+            ]
+          ],
+          "conflicts": [],
+          "memory_tokens": 224,
+          "prompt_tokens": 318,
+          "retrieval_ms": 3116.5973999959533,
+          "total_ms": 3117.2380999996676
+        },
+        "candidates": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 0.5,
+          "precision": 0.2
+        },
+        "selected": {
+          "recall": 1.0,
+          "hit": true,
+          "reciprocal_rank": 0.5,
+          "precision": 0.2
+        },
+        "forbidden_selected": [],
+        "false_inclusion": null,
+        "kind_ok": true,
+        "history_ok": true
+      }
+    ]
+  }
+}

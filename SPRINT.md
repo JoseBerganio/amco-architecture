@@ -1,6 +1,6 @@
 # AMCO Sprint Plan: v0.6 to v1.0
 
-Status: in progress (v0.6.0 released; Sprints 12a to 12c merged; Sprint 13 in progress; v0.7.0 follows it)
+Status: in progress (v0.7.0 released; Sprint 14 next)
 Last updated: 2026-12-13
 Starting point: v0.5.0 (modular release, tagged)
 Target: v1.0.0
@@ -936,3 +936,4 @@ Acceptance (12c): the perf numbers are recorded and the supported scale is writt
 | 2026-12-13 | Adoption rule R5 and weights rule R6 written before measuring | Same discipline as the 12b decision rule |
 | 2026-12-13 | Depths become settings; weights tuning is declared a sensitivity analysis | Most queries return fewer candidates than the depth |
 | 2026-12-13 | The 11a regression gate is replaced by a zero-loss gate against fts-baseline-0.7 | The dataset changed on purpose |
+| 2026-12-15 | v0.7.0 released | Release criteria met: hybrid shipped as an optional mode under the ship rule; tuned results recorded |.
