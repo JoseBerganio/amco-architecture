@@ -4,6 +4,8 @@
 import json
 from pathlib import Path
 
+import re
+
 import pytest
 from typer.testing import CliRunner
 
@@ -21,6 +23,11 @@ TINY = {
                  "tags": ["exact"], "split": "train"}],
 }
 
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+
+def _plain(text: str) -> str:
+    cleaned = _ANSI_RE.sub("", text).replace("\u2502", " ")
+    return " ".join(cleaned.split())
 
 @pytest.fixture(autouse=True)
 def _wide(monkeypatch):
@@ -48,4 +55,4 @@ def test_the_default_run_records_no_cutoff(tmp_path):
 
 def test_a_vector_margin_needs_hybrid_mode(tmp_path):
     result = _run(tmp_path, "--vector-margin", "0.1")
-    assert result.exit_code == 2 and "only applies with --mode hybrid" in result.output
+    assert result.exit_code == 2 and "only applies with --mode hybrid" in _plain(result.output)
