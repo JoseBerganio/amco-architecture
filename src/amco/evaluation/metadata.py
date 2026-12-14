@@ -14,7 +14,7 @@ from collections.abc import Collection
 from datetime import datetime, timezone
 
 from .. import __version__
-from ..ame import DEEP_DEPTH, DEFAULT_DEPTH, EXTRA_CANDIDATES
+from ..ame import EXTRA_CANDIDATES
 from ..config import (
     context_settings,
     followup_settings,
@@ -22,6 +22,8 @@ from ..config import (
     ranking_weight_settings,
     set_amco_variables,
     embed_query_instruction,
+    depth_settings,
+    followup_assistant_chars,
 )
 from ..retrieval import RetrievalOptions
 from .run_record import RunMeta
@@ -66,6 +68,7 @@ def collect_meta(
     hybrid = retrieval is not None and retrieval.mode == "hybrid"
     limit, reserved, memory_cap = context_settings()
     min_terms, turns = followup_settings()
+    default_depth, deep_depth = depth_settings()
     return RunMeta(
         amco_version=__version__,
         python=platform.python_version(),
@@ -76,10 +79,14 @@ def collect_meta(
         ranking_weights=dict(zip(_WEIGHT_NAMES, ranking_weight_settings())),
         half_life_days=freshness_half_life_days(),
         context={"limit": limit, "reserved_output": reserved, "memory_cap": memory_cap},
-        followup={"min_terms": min_terms, "turns": turns},
+        followup={
+            "min_terms": min_terms,
+            "turns": turns,
+            "assistant_chars": followup_assistant_chars(),
+        },
         retrieval={
-            "default_depth": DEFAULT_DEPTH,
-            "deep_depth": DEEP_DEPTH,
+            "default_depth": default_depth,
+            "deep_depth": deep_depth,
             "extra_candidates": EXTRA_CANDIDATES,
         },
         tags=tag_filter,
@@ -92,4 +99,8 @@ def collect_meta(
         vector_weight=retrieval.vector_weight if hybrid and retrieval.fusion == "weighted" else None,
         min_vector_score=retrieval.min_vector_score if hybrid else None,
         embed_instruction=embed_query_instruction() if hybrid else None,
+        fts_min_ratio=(
+            retrieval.fts_min_ratio if retrieval is not None and retrieval.fts_min_ratio > 0 else None
+        ),
+        vector_margin=retrieval.vector_margin if hybrid else None,
     )

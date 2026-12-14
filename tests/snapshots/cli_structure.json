@@ -849,6 +849,36 @@
               "max": null,
               "is_flag": false,
               "help": "How to combine text and semantic results: rrf or weighted (hybrid only)."
+            },
+            {
+              "kind": "option",
+              "name": "fts_min_ratio",
+              "opts": [
+                "--fts-min-ratio"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "float range",
+              "min": 0.0,
+              "max": 1.0,
+              "is_flag": false,
+              "help": "Drop full-text matches scoring below this share of the best match."
+            },
+            {
+              "kind": "option",
+              "name": "vector_margin",
+              "opts": [
+                "--vector-margin"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "float range",
+              "min": 0.0,
+              "max": 1.0,
+              "is_flag": false,
+              "help": "Drop semantic matches more than this far below the best cosine (hybrid only)."
             }
           ]
         },
@@ -1001,6 +1031,87 @@
               "max": null,
               "is_flag": false,
               "help": "Seed for the synthetic data."
+            }
+          ]
+        },
+        {
+          "name": "tune",
+          "help": "Try a grid of ranking weights: scored on the train split, checked on dev. Applies nothing.",
+          "params": [
+            {
+              "kind": "option",
+              "name": "fixtures",
+              "opts": [
+                "--fixtures"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "path",
+              "min": null,
+              "max": null,
+              "is_flag": false,
+              "help": "Fixtures file (default: the packaged benchmark)."
+            },
+            {
+              "kind": "option",
+              "name": "k",
+              "opts": [
+                "--k"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": 5,
+              "type": "int range",
+              "min": 1,
+              "max": null,
+              "is_flag": false,
+              "help": "Top-k cut-off for retrieval metrics."
+            },
+            {
+              "kind": "option",
+              "name": "top",
+              "opts": [
+                "--top"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": 5,
+              "type": "int range",
+              "min": 1,
+              "max": 50,
+              "is_flag": false,
+              "help": "How many of the best settings to show."
+            },
+            {
+              "kind": "option",
+              "name": "mode",
+              "opts": [
+                "--mode"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": "fts",
+              "type": "str",
+              "min": null,
+              "max": null,
+              "is_flag": false,
+              "help": "Retrieval mode: fts or hybrid."
+            },
+            {
+              "kind": "option",
+              "name": "embed_model",
+              "opts": [
+                "--embed-model"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "str",
+              "min": null,
+              "max": null,
+              "is_flag": false,
+              "help": "Embedding model for --mode hybrid (default: AMCO_EMBED_MODEL)."
             }
           ]
         }

@@ -22,6 +22,7 @@ from .results import QueryResult, SuiteResult, Summary
 from .run_record import SavedRun
 from .store import RunListing
 from .perf import PerfRow
+from .tune import TuneResult
 
 
 # --- Small helpers ---------------------------------------------------------------
@@ -124,6 +125,22 @@ def _noise_table(s: Summary) -> Table:
     return table
 
 
+def _confusion_table(suite: SuiteResult) -> Table | None:
+    pairs = [(r.expect_kind, r.observation.kind) for r in suite.results if r.expect_kind]
+    if not pairs:
+        return None
+    kinds = sorted({kind for pair in pairs for kind in pair})
+    table = _table(
+        "Classifier confusion",
+        ["Label", *kinds],
+        right=set(kinds),
+        caption="Rows: the kind the fixture expects. Columns: the kind the classifier chose.",
+    )
+    for expected in sorted({e for e, _ in pairs}):
+        _row(table, expected, *(sum(1 for e, g in pairs if e == expected and g == got) for got in kinds))
+    return table
+
+
 def _cost_table(s: Summary) -> Table:
     table = _table(
         "Cost",
@@ -219,8 +236,11 @@ def render_problems(suite: SuiteResult) -> Group:
 def render_run(run: SavedRun, *, name: str | None = None, verbose: bool = False) -> Group:
     suite = run.suite
     parts: list = [*_header(run, name), Text("")]
-    parts += [_retrieval_table(suite.overall, suite.k), _noise_table(suite.overall),
-              _cost_table(suite.overall)]
+    parts += [_retrieval_table(suite.overall, suite.k), _noise_table(suite.overall)]
+    confusion = _confusion_table(suite)
+    if confusion is not None:
+        parts.append(confusion)
+    parts.append(_cost_table(suite.overall))
     for table in (_group_table("By tag", suite.by_tag), _group_table("By split", suite.by_split)):
         if table is not None:
             parts.append(table)
@@ -361,4 +381,34 @@ def render_perf(rows: Sequence[PerfRow]) -> Group:
             _one(r.fts.p50), _one(r.fts.p95), _one(r.scan.p50), _one(r.scan.p95),
             _one(r.hybrid.p50), _one(r.hybrid.p95),
         )
+    return Group(table)
+
+
+# --- Tuning -------------------------------------------------------------------------------
+
+
+def render_tune(result: TuneResult) -> Group:
+    columns = ["#", "Relevance", "Confidence", "Freshness", "Usefulness",
+               "Train hits", "Train MRR", "Train prec.", "Dev hits", "Dev MRR", "Dev prec."]
+    table = _table(
+        f"Ranking weights ({result.evaluated} settings tried, best on the train split first)",
+        columns,
+        right=set(columns[1:]),
+        caption=(
+            "Weights are scaled to sum to 1. Ranked by train hits, then train MRR, then train "
+            "precision, then closeness to the current defaults. The dev columns are the check: a "
+            "setting that does not hold up on dev is overfitted. Nothing is applied automatically."
+        ),
+    )
+
+    def add(label: str, row) -> None:
+        _row(
+            table, label, *(f"{w:.2f}" for w in row.weights),
+            _counts(row.train.hits), _score(row.train.mrr), _score(row.train.precision),
+            _counts(row.dev.hits), _score(row.dev.mrr), _score(row.dev.precision),
+        )
+
+    for index, row in enumerate(result.rows, start=1):
+        add(str(index), row)
+    add("Current defaults", result.current)
     return Group(table)

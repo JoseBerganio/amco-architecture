@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 import json
 import os
 from dataclasses import asdict
@@ -35,6 +38,7 @@ def test_defaults_come_from_the_configuration_and_the_ame():
     assert meta.followup == {
         "min_terms": config.DEFAULT_FOLLOWUP_MIN_TERMS,
         "turns": config.DEFAULT_FOLLOWUP_TURNS,
+        "assistant_chars": config.DEFAULT_FOLLOWUP_ASSISTANT_CHARS,
     }
     assert meta.retrieval == {
         "default_depth": ame.DEFAULT_DEPTH,

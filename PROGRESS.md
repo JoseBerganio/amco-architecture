@@ -797,3 +797,83 @@ Measure first; speedups must not change results; shortened embeddings opt-in wit
 ### What's Next
 
 Sprint 13, then the v0.7.0 release.
+
+---
+
+## Sprint 13 — Ranking, follow-ups and classifier
+
+### Version and sprint
+
+- **Version:** 0.7 series
+- **Sprint:** 13
+- **Branch:** `sprint-13`
+- **Status:** Done. Merged to `main`; CI green.
+- **Depends on:** Sprint 12c
+
+### Goal
+
+Improve retrieval quality using the benchmark, not guesses.
+
+### Added
+
+- Fixtures: 41 memories and 66 queries (11 new: classifier cases, assistant-only follow-ups, extra negatives, a long summary competing with a short fact), a guard that assistant-followup topics are not in the user's own words, new baselines `benchmarks/fts-baseline-0.7.json` and `benchmarks/hybrid-0.7-s13.json`, and a zero-loss regression gate.
+- Classifier: wider chitchat detection ("okay cool", "good morning", "great, thank you"), question phrases ("tell me...", "I wonder..."), and a classifier confusion table in `eval run`.
+- `AMCO_FOLLOWUP_ASSISTANT_CHARS` (borrow a short piece of the last assistant reply), `AMCO_DEFAULT_DEPTH`, `AMCO_DEEP_DEPTH`, `AMCO_FTS_MIN_RATIO`, `AMCO_VECTOR_MARGIN`.
+- `amco eval tune`; `eval run --fts-min-ratio --vector-margin`.
+
+### Changed
+
+- `analyze_task`, `RetrievalOptions`, run metadata (followup dict gains `assistant_chars`; two cutoff fields), `runner.prepare_run`.
+- Replaced `tests/test_eval_ltm_regression.py` with `evaluation_tests/test_eval_regression_gate.py`; updated query counts in two old tests; updated `test_eval_metadata` for the new key.
+- CLI snapshot regenerated twice (cutoff flags, `eval tune`).
+- **Adopted defaults**: DEFAULT_FTS_MIN_RATIO = 0.3 (FTS) / 0.4 (hybrid m10), DEFAULT_VECTOR_MARGIN = 0.1, plus DEFAULT_FOLLOWUP_ASSISTANT_CHARS (note: your r30 and m10 runs were executed with AMCO_FOLLOWUP_ASSISTANT_CHARS=300, which flipped follow-05, follow-06, and follow-07 with zero losses—confirm whether you adopted 200 or 300).
+- **Not adopted**: Retrieval depth changes (default stays 5 / 8) and ranking weight changes (default weights stay (0.65, 0.15, 0.05, 0.15)).
+
+### Fixed
+
+- `chat-04` ("okay cool") no longer retrieves memories.
+
+### Tests
+
+New: `config_tests/test_s13_config`, `ame_tests/test_ame_s13`, `retrieval_tests/test_retrieval_cutoffs`, `evaluation_tests/{test_eval_followup_design, test_eval_confusion, test_eval_regression_gate, test_eval_tune}`, `cli_tests/{test_cli_eval_cutoffs, test_cli_eval_tune}`.
+Passing test count at the end of Sprint 13: `990`.
+
+### Results
+
+| Metric | FTS Before | FTS After | Hybrid Before | Hybrid After |
+|---|---:|---:|---:|---:|
+| Candidates | 38/51 (74.5%) | 41/51 (80.4%) | 49/51 (96.1%) | 51/51 (100%) |
+| Precision | 0.488 | 0.622 | 0.354 | 0.708 |
+| Memory (tokens) | 57.5 | 33.4 | 96.9 | 39.9 |
+| False inclusion | 1/15 (6.7%) | 1/15 (6.7%) | 5/15 (33.3%) | 1/15 (6.7%) |
+| Classifier accuracy | 30/36 (83.3%) | 36/36 (100%) | 30/36 (83.3%) | 36/36 (100%) |
+| Dev candidates | 13/17 (76.5%) | 14/17 (82.4%) | 16/17 (94.1%) | 17/17 (100%) |
+| Retrieval p50/p95 (ms) | 4.4/5.6 | 3.9/8.7 | 3068/3464 | 3114.4/4198.9 |
+
+### Acceptance Criteria
+
+- [x] A before and after table is recorded, overall and on dev.
+- [x] New defaults replaced old ones only where R5 or R6 said so.
+- [x] A follow-up whose topic appeared only in the assistant reply retrieves correctly (if adopted).
+- [x] Each classifier change has a test.
+- [x] Tests pass without Ollama and CI is green on all four combinations.
+
+### Decisions made in this sprint
+
+R4 to R8 (fixtures first, adoption rules before measuring, tune as sensitivity analysis, classifier changes are fixes, depths as settings).
+
+### Problems and pushbacks found in review
+
+| ID | Type | What | Status |
+|---|---|---|---|
+| P32 | Limit | Dev has 22 queries and only one dev follow-up, so R1 is thin evidence for the assistant-turn change | Recorded; revisit when fixtures grow after 1.0 |
+| P33 | Limit | The benchmark cannot discriminate weights or depths well: most queries return fewer candidates than the depth | Documented in R6; tune reports "no change" honestly |
+| P34 | Limit | The classifier is regex-based and English-only | Known limit, 1.1 |
+| P35 | Limit | Cutoffs and weights are tuned separately, not jointly | Rerun tune after adopting a cutoff if one is adopted |
+| P36 | Risk | Assistant replies can drift off topic and are also embedded in hybrid mode | Capped at the configured characters; off unless adopted |
+| P37 | Cosmetic | Old baselines lack the new followup key, so compare lists a harmless setting difference | Accepted |
+| P31 | Problem | Query-embedding latency in hybrid (about 3 s in hybrid-0.7) | README states it; opt-in |
+
+### What's Next
+
+Release v0.7.0.

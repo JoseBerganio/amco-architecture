@@ -1,6 +1,6 @@
 {
   "name": "default",
-  "description": "AMCO 0.6 default benchmark: 37 memories, 55 queries. Frozen at the end of Sprint 11a.",
+  "description": "AMCO 0.7 default benchmark: 41 memories, 66 queries. Frozen at the end of Sprint 13, Step 1.",
   "memories": [
     {"key": "db-engine", "content": "The project database is SQLite with FTS5 full-text search.", "category": "tech", "age_days": 20, "use_count": 6},
     {"key": "language", "content": "The backend is written in Python 3.11.", "category": "tech", "age_days": 45},
@@ -38,7 +38,11 @@
     {"key": "sum-onboarding", "content": "Recap: we walked through the customer onboarding checklist and agreed to replace the welcome call with a short video.", "category": "session", "memory_type": "long_term", "kind": "summary", "age_days": 30, "period_age_days": 30},
     {"key": "sum-pricing", "content": "Recap: we compared three pricing tiers and settled on a flat monthly plan for freelancers.", "category": "session", "memory_type": "long_term", "kind": "summary", "age_days": 60, "period_age_days": 60},
     {"key": "rec-migration", "content": "Outcome: the hosting provider migration finished with zero downtime and the old contract was cancelled.", "category": "ops", "memory_type": "long_term", "kind": "record", "age_days": 90, "period_age_days": 90},
-    {"key": "rec-audit", "content": "Outcome: the accessibility audit found low colour contrast on the landing page and a missing label on the signup form.", "category": "ops", "memory_type": "long_term", "kind": "record", "age_days": 120, "period_age_days": 120}
+    {"key": "rec-audit", "content": "Outcome: the accessibility audit found low colour contrast on the landing page and a missing label on the signup form.", "category": "ops", "memory_type": "long_term", "kind": "record", "age_days": 120, "period_age_days": 120},
+    {"key": "lt-planning-long", "content": "Recap of the planning session: we reviewed the hosting costs for the quarter and found them in line with the budget. We agreed to move the mobile app launch to March because the design review is still open. The team also discussed the webhook signing scheme and decided to sign every payload with a shared secret rotated monthly. Support asked for a longer retention period for chat transcripts, which was postponed until the storage audit finishes. Finally we listed the open hiring roles and agreed to revisit them after the launch.", "category": "session", "memory_type": "long_term", "kind": "summary", "age_days": 30, "period_age_days": 30},
+    {"key": "webhook-log", "content": "Webhook payloads are logged for audit purposes.", "category": "infra", "age_days": 40},
+    {"key": "cache-ttl", "content": "The cache entries expire after fifteen minutes.", "category": "tech", "age_days": 25},
+    {"key": "lt-cache-decision", "content": "We chose a fifteen minute cache expiry because stale prices caused support tickets.", "category": "decisions", "memory_type": "long_term", "age_days": 80}
   ],
   "queries": [
     {"id": "exact-01", "query": "What database does the project use?", "expect": ["db-engine"], "tags": ["exact"], "expect_kind": "question", "split": "train"},
@@ -111,6 +115,19 @@
     {"id": "ltm-05", "query": "What did the accessibility audit find back then?", "expect": ["rec-audit"], "tags": ["ltm"], "history": true, "expect_kind": "question", "split": "train"},
     {"id": "ltm-06", "query": "When are invoices issued?", "expect": ["inv-policy"], "tags": ["ltm"], "expect_kind": "question", "split": "train"},
     {"id": "ltm-07", "query": "How many steps are in the onboarding checklist?", "expect": ["onb-checklist"], "tags": ["ltm"], "expect_kind": "question", "split": "dev"},
-    {"id": "ltm-08", "query": "What did we discuss last time about quantum computing?", "tags": ["negative", "ltm"], "history": true, "expect_kind": "question", "split": "dev"}
+    {"id": "ltm-08", "query": "What did we discuss last time about quantum computing?", "tags": ["negative", "ltm"], "history": true, "expect_kind": "question", "split": "dev"},
+    {"id": "chat-05", "query": "good morning", "tags": ["chitchat"], "expect_kind": "chitchat", "split": "train"},
+    {"id": "chat-06", "query": "great, thank you", "tags": ["chitchat"], "expect_kind": "chitchat", "split": "dev"},
+    {"id": "chat-07", "query": "alright thanks a lot", "tags": ["chitchat"], "expect_kind": "chitchat", "split": "train"},
+    {"id": "kind-01", "query": "Tell me about the nightly export", "expect": ["export-jsonl"], "forbid": ["export-csv"], "tags": ["superseded"], "expect_kind": "question", "split": "dev"},
+    {"id": "kind-02", "query": "I wonder what the default chat model is", "expect": ["model-default"], "tags": ["exact"], "expect_kind": "question", "split": "train"},
+    {"id": "neg-05", "query": "How do I bake sourdough bread at home?", "tags": ["negative"], "expect_kind": "question", "split": "train"},
+    {"id": "neg-06", "query": "What is the tallest mountain in the world?", "tags": ["negative"], "expect_kind": "question", "split": "dev"},
+    {"id": "follow-06", "query": "Why did we pick that?", "expect": ["lt-cache-decision"], "tags": ["followup", "assistant-followup"], "history": true, "expect_kind": "followup", "split": "train",
+      "turns": [{"role": "user", "content": "Can you explain that setting?"}, {"role": "assistant", "content": "The cache entries expire after fifteen minutes."}]},
+    {"id": "follow-07", "query": "Is that still valid?", "expect": ["sum-invoices"], "tags": ["followup", "assistant-followup"], "expect_kind": "followup", "split": "dev",
+      "turns": [{"role": "user", "content": "What else should I double check?"}, {"role": "assistant", "content": "Make sure the invoice reminder email still goes out after seven days."}]},
+    {"id": "ltm-09", "query": "What did we decide last time about webhook signing?", "expect": ["lt-planning-long"], "tags": ["ltm"], "history": true, "expect_kind": "question", "split": "train"},
+    {"id": "ltm-10", "query": "How long is the retention period for chat transcripts?", "expect": ["lt-planning-long"], "tags": ["ltm"], "expect_kind": "question", "split": "dev"}
   ]
 }
