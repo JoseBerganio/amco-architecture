@@ -52,6 +52,8 @@ DEFAULT_RETRIEVAL_DEPTH = 5
 DEEP_RETRIEVAL_DEPTH = 8
 # Sprint 13: decided by measurement (R5). 0 means a follow-up borrows no assistant text.
 DEFAULT_FOLLOWUP_ASSISTANT_CHARS = 0
+DEFAULT_FTS_MIN_RATIO = 0.0   # 0 = off
+DEFAULT_VECTOR_MARGIN = 0.0   # 0 = off
 
 def model_name() -> str:
     return os.getenv("AMCO_MODEL", DEFAULT_MODEL)
@@ -241,3 +243,15 @@ def followup_assistant_chars() -> int:
     except ValueError:
         return DEFAULT_FOLLOWUP_ASSISTANT_CHARS
     return value if value >= 0 else DEFAULT_FOLLOWUP_ASSISTANT_CHARS
+
+
+def fts_min_ratio() -> float:
+    """Keep full-text matches scoring at least this share of the best one (0 = off)."""
+    value = float_env("AMCO_FTS_MIN_RATIO", DEFAULT_FTS_MIN_RATIO)
+    return value if value <= 1.0 else DEFAULT_FTS_MIN_RATIO
+
+
+def vector_margin() -> float | None:
+    """Keep semantic matches within this cosine margin of the best one (None = off)."""
+    value = float_env("AMCO_VECTOR_MARGIN", DEFAULT_VECTOR_MARGIN)
+    return value if 0.0 < value <= 1.0 else None

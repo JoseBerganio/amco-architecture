@@ -39,6 +39,8 @@ class RunMeta:
     vector_weight: float | None = None  # weighted runs only
     min_vector_score: float | None = None  # hybrid runs only
     embed_instruction: str | None = None  # the query instruction (hybrid runs only)
+    fts_min_ratio: float | None = None  # recorded only when a cutoff was used
+    vector_margin: float | None = None  # hybrid runs only
 
 
 @dataclass(frozen=True)

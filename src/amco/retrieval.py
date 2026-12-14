@@ -26,6 +26,9 @@ from .config import (
     retrieval_mode,
     rrf_k,
     vector_min_score,
+    DEFAULT_FTS_MIN_RATIO, 
+    fts_min_ratio, 
+    vector_margin,
 )
 from .fusion import fuse_rrf, fuse_weighted
 from .models import Embedder, ModelError, get_embedder
@@ -48,6 +51,8 @@ class RetrievalOptions:
     rrf_k: int = DEFAULT_RRF_K
     vector_weight: float = DEFAULT_VECTOR_WEIGHT        # weighted fusion only
     min_vector_score: float = DEFAULT_VECTOR_MIN_SCORE  # weakest cosine a semantic match may have
+    fts_min_ratio: float = DEFAULT_FTS_MIN_RATIO   # drop full-text matches below this share of the best (0 = off)
+    vector_margin: float | None = None             # drop semantic matches this far below the best cosine
     embedder: Embedder | None = field(default=None, compare=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -63,6 +68,10 @@ class RetrievalOptions:
             raise ValueError("The minimum vector score must be between 0 and 1.")
         if self.pool is not None and self.pool < 1:
             raise ValueError("The pool must be at least 1.")
+        if not 0.0 <= self.fts_min_ratio <= 1.0:
+            raise ValueError("The full-text minimum ratio must be between 0 and 1.")
+        if self.vector_margin is not None and not 0.0 < self.vector_margin <= 1.0:
+            raise ValueError("The vector margin must be above 0 and at most 1.")
 
     @classmethod
     def from_config(cls, **overrides: Any) -> "RetrievalOptions":
@@ -72,6 +81,8 @@ class RetrievalOptions:
             fusion=retrieval_fusion(),
             rrf_k=rrf_k(),
             min_vector_score=vector_min_score(),
+            fts_min_ratio=fts_min_ratio(),
+            vector_margin=vector_margin(),
         )
         values.update(overrides)
         return cls(**values)
@@ -85,6 +96,15 @@ class RetrievalResult:
     embed_ms: float = 0.0               # time spent embedding the query
     notes: tuple[str, ...] = ()         # why a fallback happened, or what is incomplete
 
+
+def _relative_cutoff(fts: list[dict[str, Any]], ratio: float) -> list[dict[str, Any]]:
+    """Keep full-text matches scoring at least `ratio` of the best one (the list is best first)."""
+    if ratio <= 0 or not fts:
+        return fts
+    best = float(fts[0].get("match_score", 0.0))
+    if best <= 0:
+        return fts
+    return [m for m in fts if float(m.get("match_score", 0.0)) >= ratio * best]
 
 def _semantic(
     query: str, pool: int, options: RetrievalOptions
@@ -117,6 +137,9 @@ def _semantic(
     except (ModelError, VectorError) as exc:
         return None, embed_ms, [f"semantic search unavailable ({exc}); used full-text search only"]
     found = [m for m in found if m["vector_score"] >= options.min_vector_score]
+    if options.vector_margin is not None and found:
+        best = found[0]["vector_score"]  # best first
+        found = [m for m in found if m["vector_score"] >= best - options.vector_margin]
     return found, embed_ms, notes
 
 
@@ -127,6 +150,7 @@ def find_candidates(
     limit = max(1, limit)
     pool = options.pool or max(limit * 4, MIN_POOL)
     fts = search_candidates(query, pool=pool, db_path=options.db_path)
+    fts = _relative_cutoff(fts, options.fts_min_ratio)
 
     def ranked(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
         return rank_memories(candidates, weights=options.weights, history=history)[:limit]

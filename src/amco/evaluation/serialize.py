@@ -138,6 +138,8 @@ def _meta_from(d: dict) -> RunMeta:
         vector_weight=d.get("vector_weight"),
         min_vector_score=d.get("min_vector_score"),
         embed_instruction=d.get("embed_instruction"),
+        fts_min_ratio=d.get("fts_min_ratio"),
+        vector_margin=d.get("vector_margin"),
     )
 
 

@@ -99,4 +99,8 @@ def collect_meta(
         vector_weight=retrieval.vector_weight if hybrid and retrieval.fusion == "weighted" else None,
         min_vector_score=retrieval.min_vector_score if hybrid else None,
         embed_instruction=embed_query_instruction() if hybrid else None,
+        fts_min_ratio=(
+            retrieval.fts_min_ratio if retrieval is not None and retrieval.fts_min_ratio > 0 else None
+        ),
+        vector_margin=retrieval.vector_margin if hybrid else None,
     )

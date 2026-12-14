@@ -90,6 +90,8 @@ def _retrieval_setup(
     embed_model: Optional[str],
     min_vector_score: Optional[float],
     fusion: Optional[str],
+    fts_min_ratio: Optional[float] = None,
+    vector_margin: Optional[float] = None,
 ):
     """Turn the retrieval flags into options (and the embedder, for hybrid)."""
     mode = mode.strip().casefold()
@@ -102,6 +104,7 @@ def _retrieval_setup(
                 ("--embed-model", embed_model),
                 ("--min-vector-score", min_vector_score),
                 ("--fusion", fusion),
+                ("--vector-margin", vector_margin),
             )
             if value is not None
         ]
@@ -109,12 +112,19 @@ def _retrieval_setup(
             raise typer.BadParameter(
                 f"{', '.join(extras)} only applies with --mode hybrid.", param_hint="--mode"
             )
-        return RetrievalOptions(mode="fts"), None
+        try:
+            return RetrievalOptions(mode="fts", fts_min_ratio=fts_min_ratio or 0.0), None
+        except ValueError as exc:
+            raise RunError(str(exc)) from exc
     overrides: dict = {}
     if min_vector_score is not None:
         overrides["min_vector_score"] = min_vector_score
     if fusion is not None:
         overrides["fusion"] = fusion.strip().casefold()
+    if fts_min_ratio is not None:
+        overrides["fts_min_ratio"] = fts_min_ratio
+    if vector_margin:  # 0 means off
+        overrides["vector_margin"] = vector_margin
     try:
         embedder = OllamaEmbedder(model=embed_model) if embed_model else get_embedder()
         options = RetrievalOptions.from_config(mode="hybrid", embedder=embedder, **overrides)
@@ -172,6 +182,14 @@ def eval_run(
     fusion: Optional[str] = typer.Option(
         None, "--fusion", help="How to combine text and semantic results: rrf or weighted (hybrid only)."
     ),
+    fts_min_ratio: Optional[float] = typer.Option(
+        None, "--fts-min-ratio", min=0.0, max=1.0,
+        help="Drop full-text matches scoring below this share of the best match.",
+    ),
+    vector_margin: Optional[float] = typer.Option(
+        None, "--vector-margin", min=0.0, max=1.0,
+        help="Drop semantic matches more than this far below the best cosine (hybrid only).",
+    ),
 ) -> None:
     """Run the benchmark through the real retrieval pipeline and report the results."""
     _preflight(save, out, overwrite)
@@ -182,7 +200,7 @@ def eval_run(
     except ValueError as exc:
         raise typer.BadParameter(str(exc), param_hint="--tag") from exc
     
-    options, embedder = _retrieval_setup(mode, embed_model, min_vector_score, fusion)
+    options, embedder = _retrieval_setup(mode, embed_model, min_vector_score, fusion, fts_min_ratio, vector_margin)
 
     suite = run_suite(fixture_set, k=k, tags=tags, options=options)
     run = SavedRun(
