@@ -22,6 +22,7 @@ from .results import QueryResult, SuiteResult, Summary
 from .run_record import SavedRun
 from .store import RunListing
 from .perf import PerfRow
+from .tune import TuneResult
 
 
 # --- Small helpers ---------------------------------------------------------------
@@ -380,4 +381,34 @@ def render_perf(rows: Sequence[PerfRow]) -> Group:
             _one(r.fts.p50), _one(r.fts.p95), _one(r.scan.p50), _one(r.scan.p95),
             _one(r.hybrid.p50), _one(r.hybrid.p95),
         )
+    return Group(table)
+
+
+# --- Tuning -------------------------------------------------------------------------------
+
+
+def render_tune(result: TuneResult) -> Group:
+    columns = ["#", "Relevance", "Confidence", "Freshness", "Usefulness",
+               "Train hits", "Train MRR", "Train prec.", "Dev hits", "Dev MRR", "Dev prec."]
+    table = _table(
+        f"Ranking weights ({result.evaluated} settings tried, best on the train split first)",
+        columns,
+        right=set(columns[1:]),
+        caption=(
+            "Weights are scaled to sum to 1. Ranked by train hits, then train MRR, then train "
+            "precision, then closeness to the current defaults. The dev columns are the check: a "
+            "setting that does not hold up on dev is overfitted. Nothing is applied automatically."
+        ),
+    )
+
+    def add(label: str, row) -> None:
+        _row(
+            table, label, *(f"{w:.2f}" for w in row.weights),
+            _counts(row.train.hits), _score(row.train.mrr), _score(row.train.precision),
+            _counts(row.dev.hits), _score(row.dev.mrr), _score(row.dev.precision),
+        )
+
+    for index, row in enumerate(result.rows, start=1):
+        add(str(index), row)
+    add("Current defaults", result.current)
     return Group(table)

@@ -49,6 +49,7 @@ from .report import (
     render_run,
     render_run_list,
     render_perf,
+    render_tune
 )
 from .results import (
     Observation,
@@ -75,6 +76,7 @@ from .store import (
     write_run_file,
 )
 from .perf import PerfRow, run_perf
+from .tune import SplitScore, TuneResult, TuneRow, candidate_grid, run_tune
 
 __all__ = [
     "DEFAULT_K",
@@ -147,4 +149,10 @@ __all__ = [
     "PerfRow",
     "render_perf",
     "run_perf",
+    "SplitScore", 
+    "TuneResult", 
+    "TuneRow", 
+    "candidate_grid", 
+    "render_tune", 
+    "run_tune"
 ]

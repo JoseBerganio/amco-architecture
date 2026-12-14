@@ -39,6 +39,8 @@ from ..evaluation import (
     write_run_file,
     render_perf,
     run_perf,
+    render_tune,
+    run_tune
 )
 
 from ..models import ModelError, OllamaEmbedder, get_embedder
@@ -292,3 +294,26 @@ def eval_perf(
     except ValueError as exc:
         raise typer.BadParameter(str(exc), param_hint="--sizes") from exc
     console.print(render_perf(rows))
+    
+
+@eval_app.command("tune")
+@handle_eval_errors
+def eval_tune(
+    fixtures: Optional[Path] = typer.Option(
+        None, "--fixtures", help="Fixtures file (default: the packaged benchmark)."
+    ),
+    k: int = typer.Option(DEFAULT_K, "--k", min=1, help="Top-k cut-off for retrieval metrics."),
+    top: int = typer.Option(5, "--top", min=1, max=50, help="How many of the best settings to show."),
+    mode: str = typer.Option("fts", "--mode", help="Retrieval mode: fts or hybrid."),
+    embed_model: Optional[str] = typer.Option(
+        None, "--embed-model", help="Embedding model for --mode hybrid (default: AMCO_EMBED_MODEL)."
+    ),
+) -> None:
+    """Try a grid of ranking weights: scored on the train split, checked on dev. Applies nothing."""
+    fixture_set = load_fixtures(fixtures)
+    options, _ = _retrieval_setup(mode, embed_model, None, None)
+    result = run_tune(
+        fixture_set, options=options, k=k, top=top,
+        progress=lambda message: console.print(message, markup=False),
+    )
+    console.print(render_tune(result))

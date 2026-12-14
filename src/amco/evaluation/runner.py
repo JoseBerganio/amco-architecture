@@ -115,14 +115,10 @@ def run_query(
     return score_query(query, _observe(report, key_by_id), k)
 
 
-def _run_at(
-    fixtures: FixtureSet,
-    queries: Sequence[FixtureQuery],
-    path: Path,
-    k: int,
-    now: datetime | None,
-    options: RetrievalOptions | None,
-) -> SuiteResult:
+def prepare_run(
+    fixtures: FixtureSet, path: Path, now: datetime | None, options: RetrievalOptions | None
+) -> tuple[dict[int, str], RetrievalOptions]:
+    """Build the benchmark database (and embed it for hybrid). Returns (key by id, options for the run)."""
     key_to_id = build_database(fixtures, path, now)  # always ALL memories, even with a tag filter
     key_by_id = {memory_id: key for key, memory_id in key_to_id.items()}
     opts = options if options is not None else RetrievalOptions(mode="fts")
@@ -135,7 +131,18 @@ def _run_at(
                 f"{embedded.total} done): {embedded.error or 'content changed during the run'}"
             )
         opts = replace(opts, embedder=embedder)
-    opts = replace(opts, db_path=path)
+    return key_by_id, replace(opts, db_path=path)
+
+
+def _run_at(
+    fixtures: FixtureSet,
+    queries: Sequence[FixtureQuery],
+    path: Path,
+    k: int,
+    now: datetime | None,
+    options: RetrievalOptions | None,
+) -> SuiteResult:
+    key_by_id, opts = prepare_run(fixtures, path, now, options)
     results = [run_query(q, path, key_by_id, k, opts) for q in queries]
     return build_suite_result(fixtures.name, fixture_hash(fixtures), k, results)
 

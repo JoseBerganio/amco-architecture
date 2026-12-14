@@ -32,6 +32,7 @@ SURFACE = {
         "vector_candidates", "vector_stats",
     ],
     "amco.semantic": ["EmbedReport", "embed_missing", "embed_memory"],
+    "amco.evaluation": ["run_tune", "candidate_grid", "render_tune", "TuneResult"],
     
 }
 
