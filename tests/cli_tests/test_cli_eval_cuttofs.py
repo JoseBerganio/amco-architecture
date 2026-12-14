@@ -31,7 +31,7 @@ def _wide(monkeypatch):
 def _run(tmp_path: Path, *args: str):
     fixtures = tmp_path / "tiny.json"
     fixtures.write_text(json.dumps(TINY), encoding="utf-8")
-    env = {"AMCO_EVAL_DIR": str(tmp_path / "runs"), "AMCO_DB_PATH": str(tmp_path / "never.sqlite3")}
+    env = {"AMCO_EVAL_DIR": str(tmp_path / "runs"), "AMCO_DB_PATH": str(tmp_path / "never.sqlite3"), "NO_COLOR": "1", "COLUMNS": "200",}
     return runner.invoke(app, ["eval", "run", "--fixtures", str(fixtures), *args], env=env)
 
 
