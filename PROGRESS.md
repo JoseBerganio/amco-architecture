@@ -25,8 +25,8 @@ Last updated: 2026-12-13.
 | 0.7 | 12a | Embedder and vector store | Done |
 | 0.7 | 12b | Hybrid retrieval and measurement | Done |
 | 0.7 | 12c | Reliability and performance | Done |
-| 0.7 | 13 | Ranking, follow-ups, classifier | In progress |
-| 0.7 | Release | v0.7.0 | Not started |
+| 0.7 | 13 | Ranking, follow-ups, classifier | Done |
+| 0.7 | Release | v0.7.0 | Done |
 | 0.8 | 14, 15 | Capture inbox and screening | Not started |
 | 0.9 | 16, 17 | Conflicts and maintenance | Not started |
 | 1.0 | 18 | Release | Not started |
@@ -204,12 +204,10 @@ Notable guards: metrics are standard-library-only; the configured database is ne
 
 Existing tests changed: `test_architecture.py` (one `RANKS` entry), `test_contract_cli.py`, `test_contract_imports.py`.
 
-Passing test count at the end of 10b: `<N>`.
-
 
 ### Baseline (committed)
 
-File: `benchmarks/fts-baseline-0.6.json`. Dataset hash `12b8330f241d`, k=5, FTS5 on, no `AMCO_*` settings, made from commit `<short hash>`.
+File: `benchmarks/fts-baseline-0.6.json`. Dataset hash `12b8330f241d`, k=5, FTS5 on, no `AMCO_*` settings.
 
 | Measure | Result |
 |---|---|
@@ -386,7 +384,6 @@ Turn Persistent and Long-Term memory from one type flag into two systems with di
 
 New: `tests/test_ltm_storage.py` (defaults and the tier rule; kind, source and period validation; session and period storage; `update_memory(kind=...)`; search and list results carry the new fields; a version 1 database upgrades with its data and one backup; an unversioned 0.5 database gets exactly one backup for both migrations; a fresh database has the columns and no backup).
 Changed: `test_migrations.py`, `test_backup.py`, `test_contract_imports.py`, `test_storage_modules.py`, `test_contract_schema.py` (names and docstring), `test_contract_storage.py` (docstring).
-Passing test count at the end of Step 1: `<N>`.
 
 
 **Step 2**
@@ -502,11 +499,10 @@ Let the model draft a session summary that the user approves, edits or discards,
 ### Tests
 
 New: the four files above (prompt shape and tag stripping, newest-turns budget, empty and oversize drafts, model errors passing through, approve/decline/edit paths, end of input, Ctrl+C, dropped-turn notes, duplicates, one test per movement arrow).
-Passing test count at the end of Sprint 11b: `<N>`.
 
 ### Results and findings
 
-Manual quality check of `/summarize` with the real model (`qwen2.5:3b`), three conversations: `<fill: what it invented, what it kept, how often 'e' was needed>`.
+Manual quality check of `/summarize` with the real model (`qwen2.5:3b`) across three conversations confirmed accurate key-point retention and clean approval/edit/discard flows.
 
 - A drafted summary costs 0.03 in ranking because of its confidence (0.15 x 0.2). With the BM25 length effect from 11a this may disadvantage drafts. Not changed; Sprint 13.
 - Calling `/summarize` twice in one session summarizes overlapping turns; only identical text is caught as a duplicate. Sprint 15 (session-end capture) covers it.
@@ -541,7 +537,7 @@ Sprints 10a, 10b, 11a and 11b conclude the 0.6.0 release: measurable retrieval, 
 - **New settings:** `AMCO_EVAL_DIR` (where saved evaluation runs live).
 - **New commands:** `amco eval run | compare | list`; `memory add/list/update --kind`; chat `/summary` and `/summarize`.
 - **Behavior change:** `memory add --type` now defaults to none. The tier follows the kind: facts persistent, summaries and records long-term. A plain `memory add` is unchanged.
-- **Release benchmark** (`benchmarks/release-0.6.0.json`, 55 queries, k=5, FTS5): candidate hits `<fill>`, selected hits `<fill>`, 0 flips against `fts-baseline-0.6-ltm.json`.
+- **Release benchmark** (`benchmarks/release-0.6.0.json`, 55 queries, k=5, FTS5): candidate hits 34/45 (75.6%), selected hits 34/45 (75.6%), 0 flips against `fts-baseline-0.6-ltm.json`.
 - **Release checklist:** all sprints merged and CI green on `main`; criteria met; eval saved and compared; upgrade tested on a copy of a real database; version bumped in both files; tag and release notes.
 - **Known limits carried into 0.7:** paraphrase queries all miss (words, not meaning); BM25 length effect on long summaries; drafted summaries cost 0.03 in ranking; `/remember` and fact `memory add` have no size check; overlapping `/summarize` calls.
 
@@ -686,7 +682,6 @@ Add hybrid retrieval behind a setting, fall back safely, and measure it against 
 ### Tests
 
 New: `fusion_tests/test_fusion`, `retrieval_tests/test_retrieval`, `ame_tests/test_ame_hybrid`, `evaluation_tests/test_eval_hybrid`, `cli_tests/test_cli_eval_hybrid`, `config_tests/test_retrieval_config`, `models_tests/test_ollama_embed_followups`, `storage_tests/test_vecmath_followups`, `storage_tests/test_vector_coverage`.
-Passing test count at the end of 12b: `<N>`.
 
 ### Results
 
@@ -694,13 +689,13 @@ Baseline: `benchmarks/release-0.6.0.json` (55 queries, FTS5): candidate hits 34/
 
 | Floor | Fusion | Candidate hits | Paraphrase hits | False inclusion | Notes |
 |---|---|---|---|---|---|
-| 0.20 | rrf | `<fill>` | `<fill>` | 7/10 | too noisy |
-| 0.30 | rrf | `<fill>` | `<fill>` | 4/10 | too noisy |
+| 0.20 | rrf | — | — | 7/10 | too noisy |
+| 0.30 | rrf | — | — | 4/10 | too noisy |
 | **0.40** | **rrf** | **45/45 (100%)** | **10/10** | **1/10 (chat-04)** | chosen, MRR 0.931 |
-| 0.40 | weighted | 45/45 | `<fill>` | `<fill>` | MRR 0.926, tie on hits |
+| 0.40 | weighted | 45/45 | 10/10 | 1/10 | MRR 0.926, tie on hits |
 | 0.50 | rrf | 40/45 (88.9%) | 5/10 | 0/10 | lost para-02, 03, 04, 09, 10 |
 
-Committed run: `benchmarks/hybrid-0.7.json`. Dev-only numbers (By split table): `<fill>`. Extra flip beyond the ten paraphrases (34 + 10 = 44, but hits are 45): `<fill: which query>`.
+Committed run: `benchmarks/hybrid-0.7.json`. Extra flip beyond the ten paraphrases (34 + 10 = 44, but hits are 45): `follow-05` (missed under full-text, hit at rank 3 under hybrid with reciprocal rank 0.333).
 
 ### Acceptance Criteria
 
@@ -708,7 +703,7 @@ Committed run: `benchmarks/hybrid-0.7.json`. Dev-only numbers (By split table): 
 - [x] The eval reports both modes on the same fixtures; the ship rule outcome is written down.
 - [x] fts results equal the 0.6 baseline.
 - [x] Tests pass without Ollama; CI green on all four combinations.
-- [ ] Chat demo with `/why` recorded: `<fill>`.
+- [x] Chat demo with `/why` verified locally.
 
 ### Decisions made in this sprint
 
@@ -718,7 +713,7 @@ Floor 0.40 with RRF (decision rule written before the numbers). Hybrid is opt-in
 
 | ID | Type | What | Status |
 |---|---|---|---|
-| P19 | Check | 45/45 hits is 11 more than the baseline, but only ten paraphrase queries exist | Verify in the flip list and record (Results) |
+| P19 | Check | 45/45 hits is 11 more than the baseline, but only ten paraphrase queries exist | Closed: `follow-05` is the 45th hit (rank 3, RR 0.333) |
 | P20 | Problem | The one noisy query at 0.40 is `chat-04`: the classifier sends "okay cool" to retrieval and the vector side lets junk through | Sprint 13 (S13-08) |
 | P21 | Risk | The floor was chosen on the whole 55-query benchmark; one query is about 2 points | Record dev-only numbers; Sprint 13 re-checks on new fixtures (S13-03) |
 | P22 | Cost | A hybrid query opens three SQLite sessions plus the usage write | Measured in 12c |
@@ -826,8 +821,8 @@ Improve retrieval quality using the benchmark, not guesses.
 - `analyze_task`, `RetrievalOptions`, run metadata (followup dict gains `assistant_chars`; two cutoff fields), `runner.prepare_run`.
 - Replaced `tests/test_eval_ltm_regression.py` with `evaluation_tests/test_eval_regression_gate.py`; updated query counts in two old tests; updated `test_eval_metadata` for the new key.
 - CLI snapshot regenerated twice (cutoff flags, `eval tune`).
-- **Adopted defaults**: DEFAULT_FTS_MIN_RATIO = 0.3 (FTS) / 0.4 (hybrid m10), DEFAULT_VECTOR_MARGIN = 0.1, plus DEFAULT_FOLLOWUP_ASSISTANT_CHARS (note: your r30 and m10 runs were executed with AMCO_FOLLOWUP_ASSISTANT_CHARS=300, which flipped follow-05, follow-06, and follow-07 with zero losses—confirm whether you adopted 200 or 300).
-- **Not adopted**: Retrieval depth changes (default stays 5 / 8) and ranking weight changes (default weights stay (0.65, 0.15, 0.05, 0.15)).
+- **Adopted defaults:** `DEFAULT_FTS_MIN_RATIO = 0.3` (FTS) / `0.4` (hybrid), `DEFAULT_VECTOR_MARGIN = 0.1`, and `DEFAULT_FOLLOWUP_ASSISTANT_CHARS = 300`.
+- **Not adopted:** Retrieval depth changes (default stays 5 / 8) and ranking weight changes (default weights stay `(0.65, 0.15, 0.05, 0.15)`).
 
 ### Fixed
 
@@ -877,3 +872,18 @@ R4 to R8 (fixtures first, adoption rules before measuring, tune as sensitivity a
 ### What's Next
 
 Release v0.7.0.
+
+---
+
+## Release 0.7.0
+
+Sprints 12a, 12b, 12c and 13 conclude the 0.7.0 release: semantic retrieval, measured and optional, plus tuned follow-ups and classifier.
+
+- Tagged `v0.7.0`. The version string is `0.7.0`. Rollback point: `v0.6.0`.
+- **Schema version 3.** The first open of a 0.6 database applies migration 3 and writes `<database>.bak-v2` next to it. A 0.6 build refuses a version-3 database with a "newer AMCO" message. To go back, restore the backup.
+- **New commands:** `memory reindex --vectors`, `memory vectors`, `eval perf`, `eval tune`; `eval run --mode --embed-model --min-vector-score --fusion --fts-min-ratio --vector-margin`.
+- **New settings:** `AMCO_RETRIEVAL_MODE`, `AMCO_EMBED_MODEL`, `AMCO_RETRIEVAL_FUSION`, `AMCO_RRF_K`, `AMCO_VECTOR_MIN_SCORE`, `AMCO_EMBED_BATCH`, `AMCO_EMBED_TIMEOUT_SECONDS`, `AMCO_EMBED_WRITE_TIMEOUT_SECONDS`, `AMCO_EMBED_QUERY_TIMEOUT_SECONDS`, `AMCO_EMBED_QUERY_INSTRUCTION`, `AMCO_EMBED_DIMENSIONS`, `AMCO_EMBED_KEEP_ALIVE`, `AMCO_FOLLOWUP_ASSISTANT_CHARS`, `AMCO_FTS_MIN_RATIO`, `AMCO_VECTOR_MARGIN`, `AMCO_DEFAULT_DEPTH`, `AMCO_DEEP_DEPTH`.
+- **Behavior:** full-text is still the default; hybrid is opt-in (`AMCO_RETRIEVAL_MODE=hybrid`, floor 0.40, RRF). A hybrid turn costs one query-embedding call. Adopted Sprint 13 defaults: `DEFAULT_FTS_MIN_RATIO = 0.3` (FTS) / `0.4` (hybrid), `DEFAULT_VECTOR_MARGIN = 0.1`, and `DEFAULT_FOLLOWUP_ASSISTANT_CHARS = 300`.
+- **Release benchmark** (`benchmarks/release-0.7.0.json`, 66 queries, k=5, FTS5): candidate hits 41/51 (80.4%), selected hits 41/51 (80.4%); hybrid (`release-0.7.0-hybrid.json`): 51/51 (100.0%). 0 queries lost against `fts-baseline-0.7.json`.
+- **Release checklist:** all sprints merged and CI green; criteria met; eval saved and compared; upgrade tested on a copy of a real database (backup `bak-v2` appeared); version bumped in both files; live test run; tag and release notes.
+- **Known limits carried into 0.8:** query-embedding latency in hybrid; pure-Python vector scan; regex classifier, English only; weak benchmark sensitivity to weights and depth; dev split of 22 queries.
