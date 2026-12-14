@@ -2,7 +2,7 @@
 
 A local-first memory layer for local LLMs. AMCO stores information outside the model, retrieves only what is relevant to the current question, and fits it into the model's context window.
 
-**Status:** early prototype (v0.6.0). The CLI, SQLite storage with full-text search and ranking, Working Memory, the Adaptive Memory Engine pipeline, memory hygiene, lifecycle review, Ollama integration, safe database upgrades, a retrieval benchmark, and Long-Term Memory summaries (typed with `/summary` or drafted by the model with `/summarize`) work. Semantic search and automatic memory capture are still to come.
+**Status:** early prototype (v0.7.0). The CLI, SQLite storage with full-text search and ranking, Working Memory, the Adaptive Memory Engine pipeline, memory hygiene, lifecycle review, Ollama integration, safe database upgrades, a retrieval benchmark, Long-Term Memory summaries, and optional semantic (hybrid) search work. Automatic memory capture is still to come.
 
 ## Why AMCO
 
@@ -13,13 +13,14 @@ Local models have a limited context window and forget everything between session
 - **Persistent memory in SQLite**: add, list, inspect, update, search, supersede, and delete memories, with category, type (`persistent` or `long_term`), confidence, source, expiry, and timestamps.
 - **Long-Term Memory summaries**: a memory has a kind (`fact`, `summary` or `record`). `/summary <text>` saves a session summary to long-term memory with its session and period. Summaries are labelled in the prompt, retrieved by history questions, and never moved between tiers by `review`. `/summarize` asks the model for a draft that you approve, edit or discard.
 - **Full-text search with ranking**: SQLite FTS5 finds memories by word (with stemming), then ranks them by relevance, confidence, freshness, and usefulness. Use `--explain` to see how each result was scored.
+- **Semantic search (optional)**: with a local embedding model (Qwen3-Embedding-0.6B through Ollama), AMCO also finds memories that mean the same thing in different words. Full-text and semantic results are fused (reciprocal rank fusion) behind a similarity floor. If the embedding model is not available it falls back to full-text search and says so. Off by default: each hybrid turn adds one embedding call.
 - **Adaptive Memory Engine (AME)**: every chat message goes through a pipeline that classifies the request, decides how much to retrieve, drops duplicates, flags overlapping memories, fits everything into the context budget, and builds the prompt. Greetings skip retrieval, and short follow-ups use your recent messages and pinned task. Type `/why` to see how the last answer's context was chosen.
 - **Working Memory in chat**: conversation history, a pinned task, and a token-budgeted prompt that drops the oldest turns first when the context fills up.
 - **Context budgeting**: retrieved memories are selected to fit a token budget, and a memory is skipped rather than cut short.
 - **Memory hygiene**: identical memories are blocked, similar ones are flagged, outdated memories can be superseded (hidden but kept and restorable), and memories can expire.
 - **Lifecycle review**: `amco memory review` suggests deleting expired or long-superseded memories, archiving idle ones, and promoting well-used ones. Nothing changes unless you pass `--apply`.
-- **Safe database upgrades**: the schema is versioned. Before a real upgrade AMCO copies the database to `<name>.bak-v<old version>` next to it and never overwrites an existing backup. A failed upgrade rolls back, and a database made by a newer AMCO is refused with a clear message instead of being damaged.
-- **Retrieval benchmark**: `amco eval run` runs a fixed benchmark (37 memories, 55 queries) through the real retrieval pipeline and reports hits, recall, MRR, precision, token use and latency, overall and per tag. Runs can be saved and compared, and `amco eval compare --check` exits with an error if retrieval quality drops by more than one query net. It never opens your memory database and does not need Ollama.
+- **Safe database upgrades**: the schema is versioned. Before a real upgrade, AMCO copies the database next to it and never overwrites an existing backup. A failed upgrade rolls back, and a database made by a newer AMCO is refused with a clear message instead of being damaged.
+- **Retrieval benchmark**: `amco eval run` runs a fixed benchmark (41 memories, 66 queries) through the real retrieval pipeline, in full-text or hybrid mode, and reports hits, recall, MRR, precision, token use, latency and a classifier confusion table, overall and per tag. Runs can be saved and compared, `amco eval compare --check` exits with an error if retrieval quality drops by more than one query net, `amco eval perf` times retrieval on synthetic collections, and `amco eval tune` checks the ranking weights on train and dev queries. None of it opens your memory database or needs Ollama (except `--mode hybrid`).
 - **Local model through an adapter**: talks to Ollama by default (Qwen 2.5 3B, 4-bit quantized). The engine depends on a small `ChatModel` interface rather than on Ollama itself, so other runtimes can be added without touching the memory logic.
 - **Memories are treated as data, not instructions**: the system prompt tells the model not to follow instructions found inside retrieved memories.
 - **User control**: memories are saved only when you explicitly add them, and you can inspect, edit, supersede, and delete any of them.
@@ -57,6 +58,8 @@ amco init
 **From 0.2.x to 0.5.0:** no action needed. Version 0.5 does not change the database, the commands, or their output.
 
 **From 0.5.x to 0.6.0:** no action needed. The first time an older database is opened, AMCO adds the new columns and saves a backup named `<database file>.bak-v<old version>` next to it; backups are never deleted automatically. 0.5 builds refuse the upgraded database with a "newer AMCO" message. To go back to 0.5, restore the backup.
+
+**From 0.6.x to 0.7.0:** no action needed. The first time a 0.6 database is opened, AMCO adds the vector table and saves a backup next to it; backups are never deleted automatically. 0.6 builds refuse the upgraded database with a "newer AMCO" message. To go back, restore the backup. Semantic search stays off until you turn it on (see "Semantic search" below).
 
 ```bash
 cp ~/.amco/amco.sqlite3 ~/.amco/amco.sqlite3.bak                      # macOS/Linux
@@ -116,9 +119,12 @@ Baselines are kept in `benchmarks/`. Clear any `AMCO_*` settings before a run, b
 | `amco memory restore <id>` | Bring a superseded memory back |
 | `amco memory review [--apply] [--yes]` | Suggest (or apply) lifecycle changes |
 | `amco memory search "words" [--limit N] [--explain]` | Ranked full-text search |
-| `amco memory reindex` | Rebuild the search index |
+| `amco memory reindex [--vectors]` | Rebuild the text search index, or with `--vectors` embed memories that have no up-to-date vector |
 | `amco memory delete <id> [--yes]` | Delete a memory |
-| `amco eval run [--fixtures PATH] [--k N] [--tag TAG] [--save NAME] [--out FILE] [--overwrite] [--note TEXT] [--verbose] [--json] [--min-recall X] [--min-mrr X]` | Run the retrieval benchmark and report the results |
+| `amco memory vectors [-q TEXT] [--limit N]` | Show semantic-vector coverage, or preview the closest memories to a query |
+| `amco eval run [--fixtures PATH] [--k N] [--tag TAG] [--save NAME] [--out FILE] [--overwrite] [--note TEXT] [--verbose] [--json] [--min-recall X] [--min-mrr X] [--mode fts\|hybrid] [--embed-model M] [--min-vector-score X] [--fusion rrf\|weighted] [--fts-min-ratio X] [--vector-margin X]` | Run the retrieval benchmark and report the results |
+| `amco eval perf [--sizes LIST] [--dim N] [--queries N] [--pool N] [--seed N]` | Time retrieval on synthetic collections (no Ollama) |
+| `amco eval tune [--fixtures PATH] [--k N] [--top N] [--mode fts\|hybrid] [--embed-model M]` | Try ranking-weight settings on train queries and check them on dev; applies nothing |
 | `amco eval compare <A> <B> [--force] [--check]` | Compare two saved runs (names or file paths) |
 | `amco eval list` | List saved runs |
 
@@ -175,8 +181,13 @@ Settings come from environment variables.
 | `AMCO_EMBED_QUERY_INSTRUCTION` | (built in) | Task line added to queries for the embedding model |
 | `AMCO_EMBED_DIMENSIONS` | (model size) | Shorten embeddings to this many dimensions (reindex after changing it) |
 | `AMCO_EMBED_KEEP_ALIVE` | (Ollama default) | How long Ollama keeps the embedding model loaded, for example `30m` |
+| `AMCO_FOLLOWUP_ASSISTANT_CHARS` | `0` | Characters of the last assistant reply a thin follow-up borrows (0 = none) |
+| `AMCO_FTS_MIN_RATIO` | `0.0` | Drop full-text matches scoring below this share of the best (0 = off) |
+| `AMCO_VECTOR_MARGIN` | `0.0` | Drop semantic matches more than this far below the best cosine (0 = off) |
+| `AMCO_DEFAULT_DEPTH` | `5` | Memories considered for an ordinary request |
+| `AMCO_DEEP_DEPTH` | `8` | Memories considered for history questions and pinned tasks |
 
-Ranking weights are starting defaults and have not been tuned yet.
+Ranking weights were checked with amco eval tune
 
 Example (PowerShell):
 
@@ -201,18 +212,18 @@ src/amco/
 ├── ame.py         # Adaptive Memory Engine: analysis, conflicts, budgeting, assembly
 ├── config.py      # All environment-based settings
 ├── engine.py      # Public answer() entry point (AME plus the model call)
+├── fusion.py      # Pure reciprocal-rank and weighted fusion of two result lists
 ├── lifecycle.py   # Memory review: expiry, supersession, archive, promote
 ├── ranking.py     # Scoring formula
+├── retrieval.py   # Full-text or hybrid candidate retrieval, with fallbacks
+├── semantic.py    # Turning memories into vectors (batched, resumable)
 ├── summaries.py   # Size rule and prompt labels for long-term summaries
 ├── working.py     # Working Memory and token estimation
-├── cli/           # Typer commands: system, memory group, chat loop
-├── evaluation/    # Benchmark: fixtures, metrics, runner, saved runs, comparison, reports
+├── cli/           # Typer commands: system, memory group, eval group, chat loop
+├── evaluation/    # Benchmark: fixtures, metrics, runner, saved runs, comparison, perf, tune
 │   └── datasets/  # Packaged default benchmark (default.json)
-├── models/        # Model adapter interface and the Ollama adapter
-└── storage/       # SQLite: connection, schema versioning, backups, records, hygiene, search
-tests/             # pytest suite, including contract tests and snapshots
-benchmarks/        # Committed retrieval baselines (frozen per version)
-.github/workflows/ci.yml   # CI on Ubuntu and Windows, Python 3.11 and 3.13
+├── models/        # Chat and embedding adapter interfaces and the Ollama adapters
+└── storage/       # SQLite: connection, schema versioning, backups, records, hygiene, search, vectors
 ```
 
 ## Roadmap
@@ -221,8 +232,8 @@ benchmarks/        # Committed retrieval baselines (frozen per version)
 |---------|-------|--------|
 | 0.1 to 0.5 | Foundation, storage, Working Memory, search and ranking, AME, hygiene, modular refactor | Done |
 | 0.6 | Measure and structure: safe migrations, evaluation harness and baseline, real Long-Term Memory | Done |
-| 0.7 | Embeddings and hybrid retrieval, tuned ranking, better follow-ups and classifier | Next |
-| 0.8 | Capture: proposals inbox, secret screening, capture from chat | Planned |
+| 0.7 | Embeddings and hybrid retrieval, tuned ranking, better follow-ups and classifier | Done |
+| 0.8 | Capture: proposals inbox, secret screening, capture from chat | Next |
 | 0.9 | Conflict classification and resolution, near-duplicates and consolidation | Planned |
 | 1.0 | Final evaluation, hardening, release | Planned |
 
@@ -230,24 +241,25 @@ See [PROGRESS.md](PROGRESS.md) for the 0.6 to 1.0 development log. [DEV_PROGRESS
 
 ## Known limitations
 
-- Search matches words and their stems, not meaning; semantic search is not implemented yet.
 - Overlapping memories are flagged to the model using a term-overlap heuristic, which cannot tell a contradiction from a complementary fact.
 - The request classifier is rule-based and English-only.
-- Short follow-up questions borrow terms from your recent messages and pinned task, but not from the model's replies.
-- Ranking weights are untuned defaults (tuning is planned for 0.7, using the benchmark).
 - Token counts are estimates (about 4 characters per token).
 - Older chat turns are dropped, not summarized.
 - Memories are never saved automatically; use `amco memory add` or `/remember`.
 - A 3B model may sometimes ignore or misuse retrieved memories. Use `/why` and the retrieved IDs shown after each answer to tell retrieval problems from model problems.
 - Only the Ollama adapter is implemented so far; the adapter interface is in place for others.
-- Retrieval quality is measured (**35 of 45** benchmark queries answered under full-text search; the 55-query benchmark may read 34 of 45 if every long-term query hits, so confirm it against your run), but all 10 paraphrase queries miss, because search matches words and not meaning. That is the target for embeddings in 0.7.
 - Backups are only made automatically before a schema upgrade. There are no export or import commands yet.
 - A long summary can rank below a short fact for the same words, because full-text ranking favours short documents. It has not been tuned yet.
 - A model-drafted summary is saved at confidence 0.8, and only the turns still in Working Memory can be summarized.
+- Semantic search is optional and off by default; full-text search matches words and their stems. In hybrid mode every chat turn adds one query-embedding call, and the vector search is a pure-Python scan.
+- Hybrid retrieval was measured on a 66-query benchmark: all 10 of the paraphrase queries are found by hybrid and none by full-text. One query is about 1.5 points, so read the raw counts in the reports.
+- Short follow-up questions borrow terms from your recent messages and pinned task[, and a short piece of the last assistant reply — only if adopted].
+- The request classifier is regex-based and English-only.
 
 ## Privacy
 
 Everything runs locally: the database lives on your machine (by default in `~/.amco/`), and the model runs through your local Ollama server. Local does not automatically mean private, though. Check where your logs, backups, and any synced folders end up.
+Embeddings are computed by your local Ollama server and stored in the same database; nothing leaves the machine.
 
 
 ## License

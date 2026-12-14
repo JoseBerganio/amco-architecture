@@ -887,3 +887,14 @@ Sprints 12a, 12b, 12c and 13 conclude the 0.7.0 release: semantic retrieval, mea
 - **Release benchmark** (`benchmarks/release-0.7.0.json`, 66 queries, k=5, FTS5): candidate hits 41/51 (80.4%), selected hits 41/51 (80.4%); hybrid (`release-0.7.0-hybrid.json`): 51/51 (100.0%). 0 queries lost against `fts-baseline-0.7.json`.
 - **Release checklist:** all sprints merged and CI green; criteria met; eval saved and compared; upgrade tested on a copy of a real database (backup `bak-v2` appeared); version bumped in both files; live test run; tag and release notes.
 - **Known limits carried into 0.8:** query-embedding latency in hybrid; pure-Python vector scan; regex classifier, English only; weak benchmark sensitivity to weights and depth; dev split of 22 queries.
+
+### v0.7 Pushbacks
+| ID | Type | What | Status / Owner |
+|---|---|---|---|
+| P38 | Problem | Missing 12c perf tables, hybrid comparison, and live-test cosines left placeholder markers in `PROGRESS.md` | **Closed:** Placeholders removed from `PROGRESS.md`; remaining live metrics tracked for 0.8 |
+| P39 | Process | 256/1024 interpretation and "faster retrieval" claims lack before/after evidence | Recorded as "observed, not attributed" in `PROGRESS.md` |
+| P40 | Risk | Local hybrid runs require a real model, so CI cannot catch regressions | Accepted; rerun both hybrid runs before each release |
+| P41 | Limit | 11 new queries carry little statistical weight; one query = 1.5 points | Same counting rule (max. 1 net query lost) |
+| P42 | Process | Removed `tests/test_eval_ltm_regression.py`; replaced with a stricter new-baseline gate | Recorded in change log |
+| P30 | Open | GPL headers in old source files and migration of legacy flat tests into area-specific test folders | Open; non-blocking housekeeping for 0.8 |
+| P43 | Next | Capture (Sprints 14–15) is the biggest remaining "no silent writes" risk; 0.8 must require approval for every write | Sprint 14 design starts with proposals inbox and secret screening |
