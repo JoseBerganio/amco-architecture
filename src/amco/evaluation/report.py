@@ -124,6 +124,22 @@ def _noise_table(s: Summary) -> Table:
     return table
 
 
+def _confusion_table(suite: SuiteResult) -> Table | None:
+    pairs = [(r.expect_kind, r.observation.kind) for r in suite.results if r.expect_kind]
+    if not pairs:
+        return None
+    kinds = sorted({kind for pair in pairs for kind in pair})
+    table = _table(
+        "Classifier confusion",
+        ["Label", *kinds],
+        right=set(kinds),
+        caption="Rows: the kind the fixture expects. Columns: the kind the classifier chose.",
+    )
+    for expected in sorted({e for e, _ in pairs}):
+        _row(table, expected, *(sum(1 for e, g in pairs if e == expected and g == got) for got in kinds))
+    return table
+
+
 def _cost_table(s: Summary) -> Table:
     table = _table(
         "Cost",
@@ -219,8 +235,11 @@ def render_problems(suite: SuiteResult) -> Group:
 def render_run(run: SavedRun, *, name: str | None = None, verbose: bool = False) -> Group:
     suite = run.suite
     parts: list = [*_header(run, name), Text("")]
-    parts += [_retrieval_table(suite.overall, suite.k), _noise_table(suite.overall),
-              _cost_table(suite.overall)]
+    parts += [_retrieval_table(suite.overall, suite.k), _noise_table(suite.overall)]
+    confusion = _confusion_table(suite)
+    if confusion is not None:
+        parts.append(confusion)
+    parts.append(_cost_table(suite.overall))
     for table in (_group_table("By tag", suite.by_tag), _group_table("By split", suite.by_split)):
         if table is not None:
             parts.append(table)

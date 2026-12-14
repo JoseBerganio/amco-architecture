@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Adaptive Memory Engine (AME): the orchestration pipeline.
 
 analyze -> retrieve -> resolve -> budget -> assemble -> (model call) -> finish
@@ -15,7 +18,7 @@ import time
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from .config import context_settings, followup_settings
+from .config import context_settings, depth_settings, followup_assistant_chars, followup_settings
 from .storage import (
     SIMILARITY_THRESHOLD,
     extract_terms,
@@ -53,9 +56,15 @@ _HISTORY_RE = re.compile(
     r"\b(last time|previous(?:ly)?|earlier|before|history|we decided|did we|"
     r"remember when|back then|originally|used to|ago)\b"
 )
-_CHITCHAT_RE = re.compile(
-    r"^(?:hi|hello|hey|thanks|thank you|ok|okay|cool|nice|bye|goodbye)"
-    r"(?:\s+(?:there|again|so much|a lot|everyone))?[\s\W]*$"
+_CHITCHAT_WORDS = (
+    r"hi|hello|hey|thanks|thank you|thank|ok|okay|cool|nice|great|awesome|perfect|sure|alright|"
+    r"good morning|good afternoon|good evening|good night|bye|goodbye|see you|got it|sounds good|"
+    r"there|again|so much|a lot|very much|everyone"
+)
+# Only greetings and acknowledgements, in any combination: "okay cool", "great, thank you".
+_CHITCHAT_RE = re.compile(rf"^(?:(?:{_CHITCHAT_WORDS})\b[\s\W]*)+$")
+_QUESTION_PHRASE_RE = re.compile(
+    r"^(?:tell me|let me know|i wonder|i'd like to know|i would like to know|do you know)\b"
 )
 
 
@@ -148,6 +157,14 @@ def _first_word(text: str) -> str:
     return match.group(1) if match else ""
 
 
+def _shorten(text: str, limit: int) -> str:
+    """One line, cut at a word boundary within `limit` characters."""
+    flat = " ".join(text.split())
+    if len(flat) <= limit:
+        return flat
+    return flat[:limit].rsplit(" ", 1)[0]
+
+
 def analyze_task(query: str, working: WorkingMemory) -> TaskAnalysis:
     """Work out what kind of request this is and how much memory it deserves."""
     lowered = query.strip().casefold()
@@ -157,8 +174,10 @@ def analyze_task(query: str, working: WorkingMemory) -> TaskAnalysis:
     if _CHITCHAT_RE.match(lowered):
         return TaskAnalysis("chitchat", terms, query, False, False, 0, False)
 
-    # Thin messages ("Is it fast?") borrow the pinned task and recent user turns.
+    # Thin messages ("Is it fast?") borrow the pinned task, recent user turns and, when
+    # enabled, a short piece of the last assistant reply (the current message stays first).
     min_terms, turns = followup_settings()
+    assistant_chars = followup_assistant_chars()
     retrieval = query
     borrowed = False
     if len(terms) < min_terms:
@@ -166,6 +185,10 @@ def analyze_task(query: str, working: WorkingMemory) -> TaskAnalysis:
         if working.task:
             extra.append(working.task)
         extra.extend([t.content for t in reversed(working.turns) if t.role == "user"][:turns])
+        if assistant_chars > 0:
+            reply = next((t.content for t in reversed(working.turns) if t.role == "assistant"), "")
+            if reply:
+                extra.append(_shorten(reply, assistant_chars))
         if extra:
             retrieval = " ".join([query, *extra])
             borrowed = True
@@ -176,17 +199,18 @@ def analyze_task(query: str, working: WorkingMemory) -> TaskAnalysis:
         kind = "followup"
     elif first in _INSTRUCTION_VERBS:
         kind = "instruction"
-    elif lowered.endswith("?") or first in _QUESTION_STARTERS:
+    elif lowered.endswith("?") or first in _QUESTION_STARTERS or _QUESTION_PHRASE_RE.match(lowered):
         kind = "question"
     else:
         kind = "statement"
 
+    default_depth, deep_depth = depth_settings()
     if not needs_retrieval:
         limit = 0
     elif wants_history or working.task:
-        limit = DEEP_DEPTH
+        limit = deep_depth
     else:
-        limit = DEFAULT_DEPTH
+        limit = default_depth
     return TaskAnalysis(kind, terms, retrieval, needs_retrieval, wants_history, limit, borrowed)
 
 

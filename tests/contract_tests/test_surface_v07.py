@@ -13,7 +13,7 @@ SURFACE = {
         "embed_timeout_seconds", "embed_query_instruction",
         "DEFAULT_EMBED_MODEL", "VALID_RETRIEVAL_MODES", "embed_query_timeout_seconds", 
         "retrieval_fusion", "rrf_k", "vector_min_score",
-        "DEFAULT_VECTOR_MIN_SCORE", "VALID_RETRIEVAL_FUSIONS",
+        "DEFAULT_VECTOR_MIN_SCORE", "VALID_RETRIEVAL_FUSIONS", "depth_settings", "followup_assistant_chars",
     ],
     "amco.retrieval": ["RetrievalOptions", "RetrievalResult", "find_candidates", "MODES", "FUSIONS"],
     "amco.ame": ["retrieve_full"],

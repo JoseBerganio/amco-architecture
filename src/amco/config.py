@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 from __future__ import annotations
 
 import math
@@ -45,6 +48,10 @@ DEFAULT_RRF_K = 60
 DEFAULT_VECTOR_WEIGHT = 0.5
 # Chosen in Sprint 12b (S12b-09): 0.40 found all ten paraphrases with 1 of 10 noisy queries.
 DEFAULT_VECTOR_MIN_SCORE = 0.40
+DEFAULT_RETRIEVAL_DEPTH = 5
+DEEP_RETRIEVAL_DEPTH = 8
+# Sprint 13: decided by measurement (R5). 0 means a follow-up borrows no assistant text.
+DEFAULT_FOLLOWUP_ASSISTANT_CHARS = 0
 
 def model_name() -> str:
     return os.getenv("AMCO_MODEL", DEFAULT_MODEL)
@@ -217,3 +224,20 @@ def embed_identity(model: str | None = None) -> str:
     name = (model or "").strip() or embed_model_name()
     dims = embed_dimensions()
     return f"{name}@{dims}" if dims else name
+
+
+def depth_settings() -> tuple[int, int]:
+    """Return (ordinary depth, deep depth for history questions and pinned tasks)."""
+    return (
+        int_env("AMCO_DEFAULT_DEPTH", DEFAULT_RETRIEVAL_DEPTH),
+        int_env("AMCO_DEEP_DEPTH", DEEP_RETRIEVAL_DEPTH),
+    )
+
+
+def followup_assistant_chars() -> int:
+    """How many characters of the last assistant reply a thin follow-up borrows (0 = none)."""
+    try:
+        value = int(os.getenv("AMCO_FOLLOWUP_ASSISTANT_CHARS", ""))
+    except ValueError:
+        return DEFAULT_FOLLOWUP_ASSISTANT_CHARS
+    return value if value >= 0 else DEFAULT_FOLLOWUP_ASSISTANT_CHARS
