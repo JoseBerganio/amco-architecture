@@ -57,7 +57,7 @@ def _database_with_v1_columns(path: Path, user_version: int) -> None:
 
 def test_valid_kinds_and_sources():
     assert VALID_KINDS == ("fact", "summary", "record")
-    assert VALID_SOURCES == ("user", "chat", "summary")
+    assert VALID_SOURCES == ("user", "chat", "summary", "capture")
 
 
 # --- Defaults and the tier rule (K6, K8) -------------------------------------------
