@@ -55,7 +55,7 @@ def fingerprint(db: Path) -> dict:
         ]
         columns = {
             table: [list(row[1:]) for row in conn.execute(f"PRAGMA table_info({table})")]
-            for table in ("memories", "memories_fts")
+            for table in ("memories", "memories_fts", "proposals")
         }
     finally:
         conn.close()
