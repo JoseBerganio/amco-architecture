@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Memory lifecycle review: suggests, and optionally applies, housekeeping changes.
 
 Movement rules between the memory systems (Sprint 11, K3, K4 and K11):

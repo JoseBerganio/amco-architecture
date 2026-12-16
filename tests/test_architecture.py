@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Architecture: a module may import only from modules to its left in the layering."""
 
 import ast
@@ -15,24 +18,26 @@ RANKS = {
     "ranking": 1,
     "working": 1,
     "models": 1,
-    "semantic": 8,
+    "screening": 1,
     "summaries": 2,
     "storage.text": 2,
     "storage.schema": 2,
     "storage.backup": 2,
+    "storage.vecmath": 2,
     "storage.db": 3,
     "storage.memories": 4,
     "storage.hygiene": 5,
-    "storage.search": 6,
-    "storage.vecmath": 2,
     "storage.vectors": 5,
+    "storage.search": 6,
+    "storage.proposals": 6,
     "storage": 7,  # the package __init__ (public surface)
-    "ame": 9,
     "lifecycle": 8,
+    "retrieval": 8,
+    "semantic": 8,
+    "ame": 9,
     "evaluation": 10,
     "engine": 10,
     "cli": 11,
-    "retrieval": 8,
 }
 TOP_LEVEL = {key.split(".")[0] for key in RANKS}
 

@@ -69,3 +69,15 @@ jobs:
             BIN="$RUNNER_TEMP/amco-check/bin"; EXT=""
           fi
           "$BIN/amco$EXT" eval perf --sizes 200 --dim 32 --queries 3
+
+      - name: Screening suite (packaged cases, no database)
+        shell: bash
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            BIN="$RUNNER_TEMP/amco-check/Scripts"; EXT=".exe"
+          else
+            BIN="$RUNNER_TEMP/amco-check/bin"; EXT=""
+          fi
+          "$BIN/amco$EXT" eval screening --min-detection 0.9 --max-false-positive 0.1

@@ -1,6 +1,18 @@
 {
   "objects": [
     [
+      "index",
+      "idx_proposals_fingerprint",
+      "proposals",
+      "CREATE INDEX idx_proposals_fingerprint ON proposals(fingerprint)"
+    ],
+    [
+      "index",
+      "idx_proposals_status",
+      "proposals",
+      "CREATE INDEX idx_proposals_status ON proposals(status)"
+    ],
+    [
       "table",
       "memories",
       "memories",
@@ -19,6 +31,12 @@
       "CREATE TABLE memory_vectors ( memory_id INTEGER PRIMARY KEY, model TEXT NOT NULL, dim INTEGER NOT NULL, vector BLOB NOT NULL, content_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP )"
     ],
     [
+      "table",
+      "proposals",
+      "proposals",
+      "CREATE TABLE proposals ( id INTEGER PRIMARY KEY AUTOINCREMENT, content TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'general', memory_type TEXT, kind TEXT NOT NULL DEFAULT 'fact', confidence REAL NOT NULL DEFAULT 0.8, status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')), source TEXT NOT NULL DEFAULT 'user', source_session TEXT, reason TEXT, flags TEXT, fingerprint TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, decided_at TEXT, memory_id INTEGER )"
+    ],
+    [
       "trigger",
       "memories_ad",
       "memories",
@@ -35,6 +53,12 @@
       "memories_au",
       "memories",
       "CREATE TRIGGER memories_au AFTER UPDATE OF content, category ON memories BEGIN INSERT INTO memories_fts(memories_fts, rowid, content, category) VALUES ('delete', old.id, old.content, old.category); INSERT INTO memories_fts(rowid, content, category) VALUES (new.id, new.content, new.category); END"
+    ],
+    [
+      "trigger",
+      "proposals_on_memory_delete",
+      "memories",
+      "CREATE TRIGGER proposals_on_memory_delete AFTER DELETE ON memories BEGIN UPDATE proposals SET memory_id = NULL WHERE memory_id = old.id; END"
     ],
     [
       "trigger",
@@ -182,6 +206,113 @@
       [
         "category",
         "",
+        0,
+        null,
+        0
+      ]
+    ],
+    "proposals": [
+      [
+        "id",
+        "INTEGER",
+        0,
+        null,
+        1
+      ],
+      [
+        "content",
+        "TEXT",
+        1,
+        null,
+        0
+      ],
+      [
+        "category",
+        "TEXT",
+        1,
+        "'general'",
+        0
+      ],
+      [
+        "memory_type",
+        "TEXT",
+        0,
+        null,
+        0
+      ],
+      [
+        "kind",
+        "TEXT",
+        1,
+        "'fact'",
+        0
+      ],
+      [
+        "confidence",
+        "REAL",
+        1,
+        "0.8",
+        0
+      ],
+      [
+        "status",
+        "TEXT",
+        1,
+        "'pending'",
+        0
+      ],
+      [
+        "source",
+        "TEXT",
+        1,
+        "'user'",
+        0
+      ],
+      [
+        "source_session",
+        "TEXT",
+        0,
+        null,
+        0
+      ],
+      [
+        "reason",
+        "TEXT",
+        0,
+        null,
+        0
+      ],
+      [
+        "flags",
+        "TEXT",
+        0,
+        null,
+        0
+      ],
+      [
+        "fingerprint",
+        "TEXT",
+        1,
+        null,
+        0
+      ],
+      [
+        "created_at",
+        "TEXT",
+        1,
+        "CURRENT_TIMESTAMP",
+        0
+      ],
+      [
+        "decided_at",
+        "TEXT",
+        0,
+        null,
+        0
+      ],
+      [
+        "memory_id",
+        "INTEGER",
         0,
         null,
         0

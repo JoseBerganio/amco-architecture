@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Rules for session summaries kept in Long-Term Memory.
 
 Every summary, typed or drafted, passes check_summary(). draft_summary() asks a

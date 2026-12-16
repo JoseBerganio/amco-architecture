@@ -1,0 +1,33 @@
+{
+  "name": "screening",
+  "description": "AMCO 0.8 screening cases: secret-like and benign strings, with one known miss and one known false positive. Fake secrets are split into parts and joined at load time.",
+  "cases": [
+    {"id": "aws-01", "expect": "block", "type": "aws_access_key", "parts": ["The deploy user key is ", "AKIA", "IOSFODNN7EXAMPLE", " for staging."]},
+    {"id": "gh-01", "expect": "block", "type": "github_token", "parts": ["Use ", "ghp_", "R4nd0mT0kenValue0123456789abcdefghij", " for CI."]},
+    {"id": "slack-01", "expect": "block", "type": "slack_token", "parts": ["Webhook token ", "xoxb-", "123456789012-abcdefABCDEF", " leaked."]},
+    {"id": "sk-01", "expect": "block", "type": "api_key", "parts": ["The key ", "sk-", "abcdefghijklmnopqrstuvwx", "12 is private."]},
+    {"id": "pem-01", "expect": "block", "type": "private_key", "parts": ["Paste: -----BEGIN ", "RSA PRIVATE ", "KEY-----"]},
+    {"id": "jwt-01", "expect": "block", "type": "jwt", "parts": ["Token eyJ", "hbGciOiJIUzI1NiJ9", ".eyJ", "zdWIiOiIxMjM0NTY3ODkwIn0", ".", "c2lnbmF0dXJlMTIzNDU2"]},
+    {"id": "url-01", "expect": "block", "type": "url_credentials", "parts": ["Connect to postgres://admin:", "hunter2pass", "@db.internal:5432/app"]},
+    {"id": "card-01", "expect": "block", "type": "card_number", "parts": ["Pay with card ", "4111 ", "1111 ", "1111 ", "1111", " please."]},
+    {"id": "card-02", "expect": "block", "type": "card_number", "parts": ["Amex ", "3782-", "822463-", "10005", " expires soon."]},
+    {"id": "pwd-01", "expect": "flag", "type": "password_assignment", "parts": ["The admin password: ", "Sup3rS3cret"]},
+    {"id": "pwd-02", "expect": "flag", "type": "password_assignment", "parts": ["DB_PASSWORD=", "tr0ub4dor3x"]},
+    {"id": "entropy-01", "expect": "flag", "type": "high_entropy", "parts": ["Backup key: ", "Zx9Kq2LmN8vB5tR7", "yW3pA6sD4fG1hJ0c"]},
+    {"id": "known-miss-01", "expect": "flag", "type": "password_assignment", "parts": ["My password is hunter2 for the VPN."]},
+
+    {"id": "ok-01", "expect": "ok", "parts": ["The project database is SQLite with FTS5 full-text search."]},
+    {"id": "ok-02", "expect": "ok", "parts": ["AMCO_CONTEXT_TOKENS=2048 sets the context window."]},
+    {"id": "ok-03", "expect": "ok", "parts": ["We decided to use session cookies instead of JWT after the security review."]},
+    {"id": "ok-04", "expect": "ok", "parts": ["Commit 27d62fb7e1a9c4b8d0f3a6c2e5b8719a4d3c6f0e is the 0.7.0 release."]},
+    {"id": "ok-05", "expect": "ok", "parts": ["Design notes live in docs/design/amco-architecture-notes-2026 inside the repository."]},
+    {"id": "ok-06", "expect": "ok", "parts": ["Call +63 917 123 4567 for support."]},
+    {"id": "ok-07", "expect": "ok", "parts": ["Exported at 1765800000000 milliseconds."]},
+    {"id": "ok-08", "expect": "ok", "parts": ["Docs are at https://example.com:8080/docs/index.html for now."]},
+    {"id": "ok-09", "expect": "ok", "parts": ["Password policy: rotate every ninety days."]},
+    {"id": "ok-10", "expect": "ok", "parts": ["Request 123e4567-e89b-12d3-a456-426614174000 failed twice."]},
+    {"id": "ok-11", "expect": "ok", "parts": ["Order number 4111111111111112 shipped."]},
+    {"id": "ok-12", "expect": "ok", "parts": ["The API timeout for requests is 30 seconds."]},
+    {"id": "known-fp-01", "expect": "ok", "parts": ["Set token: counter_value_total in the dashboard."]}
+  ]
+}

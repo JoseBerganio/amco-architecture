@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Contract: the Sprint 7 public names (and the ones that moved) stay importable."""
 
 import importlib

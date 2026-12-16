@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """AMCO storage package: SQLite connection, memory records, hygiene and search.
 
 Everything public is re-exported here, so `from amco.storage import ...` keeps working.
@@ -26,6 +29,24 @@ from .memories import (
     record_usage,
     update_memory,
 )
+from .proposals import (
+    DEFAULT_PROPOSAL_CONFIDENCE,
+    MAX_CHARS_BY_KIND,
+    VALID_PROPOSAL_STATUSES,
+    ApprovalResult,
+    ProposalError,
+    ProposalOutcome,
+    approve_proposal,
+    content_fingerprint,
+    create_proposal,
+    get_proposal,
+    get_proposal_for_memory,
+    list_proposals,
+    normalize_proposal_text,
+    purge_proposals,
+    reject_proposal,
+)
+
 from .search import MAX_QUERY_TERMS, search_candidates, search_memories
 from .schema import SCHEMA_VERSION, SchemaError
 from .text import STOPWORDS, extract_terms, normalize_content, term_similarity
@@ -79,4 +100,18 @@ __all__ = [
     "VectorCoverage",
     "vector_coverage",
     "vector_stats",
+    "ApprovalResult", 
+    "DEFAULT_PROPOSAL_CONFIDENCE", 
+    "MAX_CHARS_BY_KIND", 
+    "ProposalError", "ProposalOutcome", 
+    "VALID_PROPOSAL_STATUSES", 
+    "approve_proposal", 
+    "content_fingerprint", 
+    "create_proposal",
+    "get_proposal",
+    "get_proposal_for_memory",
+    "list_proposals",
+    "normalize_proposal_text",
+    "purge_proposals", 
+    "reject_proposal"
 ]

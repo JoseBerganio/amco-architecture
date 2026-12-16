@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """The temporary shims from Sprints 6 to 8 must stay gone."""
 
 import importlib

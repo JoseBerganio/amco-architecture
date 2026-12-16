@@ -1,14 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 from __future__ import annotations
 
 from typing import Callable
 from rich.markup import escape
 
 from ..config import context_settings, model_name
-from ..storage import SchemaError, add_memory, check_duplicates
+from ..storage import SchemaError, add_memory, check_duplicates, list_proposals
 from ..summaries import DRAFT_CONFIDENCE, Draft, check_summary, summary_limit
 from ..working import WorkingMemory, utc_stamp
 from .common import console
 from .embedding import embed_after_write
+from .guard import allow_write
 
 # FTS5 indexes the category, so it must not be a word people put in questions (K12).
 SUMMARY_CATEGORY = "session"
@@ -20,6 +24,7 @@ CHAT_HELP = """Chat commands:
   /remember <text>  Save text to Persistent Memory
   /summary <text>   Save a session summary to Long-Term Memory
   /summarize        Draft a summary with the model, then approve, edit or discard it
+  /proposals        Show pending proposals (decide them with: amco memory approve / reject)
   /why              Explain how the last answer's memories were chosen
   /status           Show Working Memory, session and context usage
   /clear            Reset Working Memory (history, task and session)
@@ -40,6 +45,8 @@ def _remember(arg: str, working: WorkingMemory) -> None:
         console.print("Usage: /remember <text>", markup=False)
         return
     exact, similar = check_duplicates(arg)
+    if not allow_write(arg, hint="To store it anyway, use: amco memory add --force"):
+        return
     if exact:
         console.print(f"Already remembered as [bold]#{exact['id']}[/bold].")
         return
@@ -65,6 +72,8 @@ def _save_summary(
     text: str, working: WorkingMemory, *, source: str = "chat", confidence: float = 1.0
 ) -> None:
     """Save checked summary text to Long-Term Memory with this session and its period."""
+    if not allow_write(text, hint="To store it anyway, use: amco memory add --force --kind summary"):
+        return
     exact, _ = check_duplicates(text)  # near-duplicates are normal for summaries: no hint
     if exact:
         console.print(f"Already remembered as [bold]#{exact['id']}[/bold].")
@@ -160,6 +169,21 @@ def _summarize(
         console.print("Discarded. Nothing was saved.")
 
 
+PROPOSAL_PREVIEW = 3
+
+
+def _proposals() -> None:
+    pending = list_proposals("pending")
+    if not pending:
+        console.print("No pending proposals.")
+        return
+    console.print(f"{len(pending)} proposal(s) pending. Review with: amco memory proposals")
+    for item in pending[:PROPOSAL_PREVIEW]:
+        text = item["content"]
+        short = text if len(text) <= 80 else text[:77] + "..."
+        console.print(f"  #{item['id']} [{item['kind']}] {short}", markup=False, highlight=False)
+        
+
 def _handle_chat_command(
     line: str,
     working: WorkingMemory,
@@ -210,6 +234,8 @@ def _handle_chat_command(
             f"Last prompt: ~{working.last_prompt_tokens} of {limit - reserved} usable tokens"
         )
         console.print(f"Task: {working.task or '(none)'}", markup=False)
+    elif command == "/proposals":
+        _proposals()
     else:
         console.print("Unknown command. Type /help.")
 

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Score one observation against its query's labels. Pure: no database, no AME."""
 
 from __future__ import annotations

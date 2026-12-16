@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Contract: every name in SPRINT.md section 5 must stay importable from its module."""
 
 import importlib

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Contract: the database schema changes only on purpose.
 
 Compares tables, columns, triggers and the FTS table (whitespace-normalized SQL)
@@ -52,7 +55,7 @@ def fingerprint(db: Path) -> dict:
         ]
         columns = {
             table: [list(row[1:]) for row in conn.execute(f"PRAGMA table_info({table})")]
-            for table in ("memories", "memories_fts")
+            for table in ("memories", "memories_fts", "proposals")
         }
     finally:
         conn.close()

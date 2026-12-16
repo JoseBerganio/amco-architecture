@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """One test per arrow of the movement table in amco.lifecycle (SPRINT.md K3)."""
 
 import os

@@ -1,8 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Public chat entry point. The pipeline itself lives in ame.py."""
 
 from __future__ import annotations
 
-from . import ame
 from . import ame
 from .ame import SYSTEM_PROMPT, format_memory  # noqa: F401  (public convenience re-exports)
 # Aliased: test_shims_removed requires that engine no longer exposes `context_settings`.

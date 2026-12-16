@@ -29,6 +29,7 @@ from ..storage import (
     supersede_memory,
     update_memory,
     memories_missing_vectors,
+    get_proposal_for_memory,
 )
 from .common import (
     ADD_TYPE_HELP,
@@ -44,6 +45,8 @@ from .common import (
 
 from .embedding import embed_after_write
 from .vectors import memory_vectors
+from .proposals import memory_approve, memory_propose, memory_proposals, memory_reject
+from .guard import allow_write
 
 memory_app = typer.Typer(help="Manage stored memories.", no_args_is_help=True)
 
@@ -62,13 +65,15 @@ def memory_add(
     supersedes: Optional[int] = typer.Option(
         None, "--supersedes", min=1, help="ID of an older memory this one replaces."
     ),
-    force: bool = typer.Option(False, "--force", help="Save even if an identical memory exists."),
+    force: bool = typer.Option(False, help="Save even if an identical memory exists, or if screening finds a likely secret."),
 ) -> None:
     """Add an explicitly approved memory."""
     try:
         if kind.strip().casefold() == "summary":
             # Same rule as /summary: a summary the token budget would skip is never retrieved.
             content = check_summary(content, summary_limit(*context_settings()))
+        if not allow_write(content, force=force):
+            raise typer.Exit(code=1)
         exact, similar = check_duplicates(content)
         if exact and not force:
             err_console.print(
@@ -159,6 +164,11 @@ def memory_inspect(
     console.print(f"  Source:     {item['source']}")
     console.print(f"  Session:    {item['source_session'] or '(none)'}", markup=False)
     console.print(f"  Period:     {period_text(item)}", markup=False)
+    
+    link = get_proposal_for_memory(memory_id)
+    if link is not None:
+        console.print(f"  Proposal:   #{link['id']}", markup=False)
+        
     console.print(f"  Confidence: {item['confidence']:.2f}")
     console.print(f"  Used:       {item['use_count']} times in prompts")
     console.print(f"  Last used:  {item['last_used_at'] or '(never)'}")
@@ -183,8 +193,13 @@ def memory_update(
     expires: Optional[str] = typer.Option(
         None, "--expires", help="New expiry date (YYYY-MM-DD), or 'none' to clear it."
     ),
+    force: bool = typer.Option(
+        False, "--force", help="Save even if screening finds a likely secret."
+    ),
 ) -> None:
     """Update a memory's content, category, type, kind, confidence, or expiry."""
+    if content is not None and not allow_write(content, force=force):
+        raise typer.Exit(code=1)
     try:
         updated = update_memory(
             memory_id,
@@ -294,9 +309,8 @@ def memory_search(
             )
 
 
-@memory_app.command("reindex")
-@handle_schema_errors
 def _reindex_vectors() -> None:
+    """Embed memories that have no up-to-date vector. Called by `memory reindex --vectors`."""
     try:
         embedder = get_embedder()
     except ModelError as exc:
@@ -375,3 +389,7 @@ def memory_delete(
         raise typer.Exit(code=1)
 
 memory_app.command("vectors")(memory_vectors)
+memory_app.command("propose")(memory_propose)
+memory_app.command("proposals")(memory_proposals)
+memory_app.command("approve")(memory_approve)
+memory_app.command("reject")(memory_reject)

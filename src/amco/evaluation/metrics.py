@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Retrieval metrics as pure functions over lists of memory keys.
 
 Conventions (decided in Sprint 10b):

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 import sqlite3
 from pathlib import Path
 
@@ -21,6 +24,10 @@ DATABASE_COMMANDS = [
     ["memory", "search", "note"],
     ["memory", "reindex"],
     ["memory", "delete", "1", "--yes"],
+    ["memory", "propose", "a note"],
+    ["memory", "proposals"],
+    ["memory", "approve", "1"],
+    ["memory", "reject", "1"],
 ]
 
 

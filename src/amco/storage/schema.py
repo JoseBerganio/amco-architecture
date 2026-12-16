@@ -11,6 +11,7 @@ and does not change the schema fingerprint.
     1  the 0.5 schema (migration 1 upgrades any unversioned database to it)
     2  the 0.6 memory-systems schema: kind, source_session, period_start, period_end
     3  the 0.7 vector schema: memory_vectors and its staleness triggers
+    4  the 0.8 proposals schema: the proposals inbox, two indexes and a link trigger
 
 Rules for adding a migration:
   * Append a new Migration with the next number. Never edit an old one.
@@ -129,11 +130,52 @@ def _migration_3(conn: sqlite3.Connection) -> None:
         END
     """)
     
+
+# --- Migration 4: the proposals inbox (Sprint 14) ------------------------------
+
+
+def _migration_4(conn: sqlite3.Connection) -> None:
+    """Create the proposals inbox. Idempotent (IF NOT EXISTS), like migrations 1 to 3.
+
+    memory_type is NULL until approval so the tier can follow the kind (K8). The trigger
+    clears the link when the approved memory is deleted, so it can never dangle.
+    """
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS proposals (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            content TEXT NOT NULL,
+            category TEXT NOT NULL DEFAULT 'general',
+            memory_type TEXT,
+            kind TEXT NOT NULL DEFAULT 'fact',
+            confidence REAL NOT NULL DEFAULT 0.8,
+            status TEXT NOT NULL DEFAULT 'pending'
+                CHECK (status IN ('pending', 'approved', 'rejected')),
+            source TEXT NOT NULL DEFAULT 'user',
+            source_session TEXT,
+            reason TEXT,
+            flags TEXT,
+            fingerprint TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            decided_at TEXT,
+            memory_id INTEGER
+        )
+    """)
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_proposals_fingerprint ON proposals(fingerprint)"
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_proposals_status ON proposals(status)")
+    conn.execute("""
+        CREATE TRIGGER IF NOT EXISTS proposals_on_memory_delete AFTER DELETE ON memories BEGIN
+            UPDATE proposals SET memory_id = NULL WHERE memory_id = old.id;
+        END
+    """)
+    
     
 MIGRATIONS: list[Migration] = [
     Migration(1, "Bring any 0.1 to 0.5 database to the 0.5 schema", _migration_1),
     Migration(2, "Add memory kind, source session and period columns", _migration_2),
     Migration(3, "Add memory_vectors table and staleness triggers", _migration_3),
+    Migration(4, "Add the proposals inbox table, indexes and link trigger", _migration_4),
 ]
 
 SCHEMA_VERSION = MIGRATIONS[-1].version

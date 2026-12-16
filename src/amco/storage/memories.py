@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 from __future__ import annotations
 
 import sqlite3
@@ -5,11 +8,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
+from dataclasses import dataclass
+
 from .db import session
 
 VALID_TYPES = ("persistent", "long_term")
 VALID_KINDS = ("fact", "summary", "record")
-VALID_SOURCES = ("user", "chat", "summary")
+VALID_SOURCES = ("user", "chat", "summary", "capture")
 DEFAULT_KIND = "fact"
 DEFAULT_SOURCE = "user"
 DEFAULT_CONFIDENCE = 1.0
@@ -136,6 +141,74 @@ def _require_supersedable(conn: sqlite3.Connection, old_id: int) -> None:
 # --- CRUD ------------------------------------------------------------------
 
 
+@dataclass(frozen=True)
+class NewMemory:
+    """A memory that passed every validation rule and is ready to insert."""
+
+    content: str
+    category: str
+    memory_type: str
+    confidence: float
+    expires_at: str | None
+    kind: str
+    source: str
+    source_session: str | None
+    period_start: str | None
+    period_end: str | None
+
+
+def build_memory(
+    content: str,
+    category: str = "general",
+    memory_type: str | None = None,
+    confidence: float = DEFAULT_CONFIDENCE,
+    expires_at: str | None = None,
+    kind: str = DEFAULT_KIND,
+    source: str = DEFAULT_SOURCE,
+    source_session: str | None = None,
+    period_start: str | None = None,
+    period_end: str | None = None,
+) -> NewMemory:
+    """Validate everything add_memory validates, without touching the database."""
+    content = content.strip()
+    if not content:
+        raise ValueError("Memory content cannot be empty.")
+    kind = _check_kind(kind)
+    memory_type = _resolve_type(memory_type, kind)
+    source = _check_source(source)
+    confidence = _check_confidence(confidence)
+    expires = _check_expiry(expires_at) if expires_at else None
+    start, end = _check_period(period_start, period_end)
+    return NewMemory(
+        content, category.strip() or "general", memory_type, confidence, expires,
+        kind, source, _clean_session(source_session), start, end,
+    )
+
+
+def _insert_memory(conn: sqlite3.Connection, new: NewMemory, supersedes: int | None = None) -> int:
+    """Insert on an open connection, so callers can bundle it with other writes."""
+    if supersedes is not None:
+        _require_supersedable(conn, supersedes)
+    cur = conn.execute(
+        """INSERT INTO memories(content, category, source, memory_type, confidence,
+                                expires_at, updated_at, kind, source_session,
+                                period_start, period_end)
+           VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, ?, ?)""",
+        (
+            new.content, new.category, new.source, new.memory_type, new.confidence,
+            new.expires_at, new.kind, new.source_session, new.period_start, new.period_end,
+        ),
+    )
+    new_id = int(cur.lastrowid)
+    if supersedes is not None:
+        conn.execute(
+            "UPDATE memories SET superseded_by = ?, superseded_at = CURRENT_TIMESTAMP "
+            "WHERE id = ?",
+            (new_id, supersedes),
+        )
+    return new_id
+
+
 def add_memory(
     content: str,
     category: str = "general",
@@ -155,37 +228,12 @@ def add_memory(
     `memory_type=None` picks the tier from the kind: summaries and records go to
     long-term memory, facts to persistent memory. An explicit type always wins.
     """
-    content = content.strip()
-    if not content:
-        raise ValueError("Memory content cannot be empty.")
-    kind = _check_kind(kind)
-    memory_type = _resolve_type(memory_type, kind)
-    source = _check_source(source)
-    confidence = _check_confidence(confidence)
-    expires = _check_expiry(expires_at) if expires_at else None
-    start, end = _check_period(period_start, period_end)
-    session_id = _clean_session(source_session)
+    new = build_memory(
+        content, category, memory_type, confidence, expires_at,
+        kind, source, source_session, period_start, period_end,
+    )
     with session(db_path) as conn:
-        if supersedes is not None:
-            _require_supersedable(conn, supersedes)
-        cur = conn.execute(
-            """INSERT INTO memories(content, category, source, memory_type, confidence,
-                                    expires_at, updated_at, kind, source_session,
-                                    period_start, period_end)
-               VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, ?, ?)""",
-            (
-                content, category.strip() or "general", source, memory_type, confidence,
-                expires, kind, session_id, start, end,
-            ),
-        )
-        new_id = int(cur.lastrowid)
-        if supersedes is not None:
-            conn.execute(
-                "UPDATE memories SET superseded_by = ?, superseded_at = CURRENT_TIMESTAMP "
-                "WHERE id = ?",
-                (new_id, supersedes),
-            )
-        return new_id
+        return _insert_memory(conn, new, supersedes)
 
 
 def list_memories(

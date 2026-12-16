@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Safety copies taken before a database is upgraded.
 
 Uses SQLite's online backup API, which produces a consistent copy even if

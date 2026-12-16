@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Turn raw JSON data into a validated FixtureSet.
 
 Pure functions: no files, no database. Problems are collected and reported
