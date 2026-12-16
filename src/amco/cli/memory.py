@@ -44,6 +44,7 @@ from .common import (
 
 from .embedding import embed_after_write
 from .vectors import memory_vectors
+from .guard import allow_write
 
 memory_app = typer.Typer(help="Manage stored memories.", no_args_is_help=True)
 
@@ -62,13 +63,15 @@ def memory_add(
     supersedes: Optional[int] = typer.Option(
         None, "--supersedes", min=1, help="ID of an older memory this one replaces."
     ),
-    force: bool = typer.Option(False, "--force", help="Save even if an identical memory exists."),
+    force: bool = typer.Option(False, help="Save even if an identical memory exists, or if screening finds a likely secret."),
 ) -> None:
     """Add an explicitly approved memory."""
     try:
         if kind.strip().casefold() == "summary":
             # Same rule as /summary: a summary the token budget would skip is never retrieved.
             content = check_summary(content, summary_limit(*context_settings()))
+        if not allow_write(content, force=force):
+            raise typer.Exit(code=1)
         exact, similar = check_duplicates(content)
         if exact and not force:
             err_console.print(
@@ -183,8 +186,13 @@ def memory_update(
     expires: Optional[str] = typer.Option(
         None, "--expires", help="New expiry date (YYYY-MM-DD), or 'none' to clear it."
     ),
+    force: bool = typer.Option(
+        False, "--force", help="Save even if screening finds a likely secret."
+    ),
 ) -> None:
     """Update a memory's content, category, type, kind, confidence, or expiry."""
+    if content is not None and not allow_write(content, force=force):
+        raise typer.Exit(code=1)
     try:
         updated = update_memory(
             memory_id,

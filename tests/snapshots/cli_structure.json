@@ -174,14 +174,16 @@
               "opts": [
                 "--force"
               ],
-              "secondary_opts": [],
+              "secondary_opts": [
+                "--no-force"
+              ],
               "required": false,
               "default": false,
               "type": "boolean",
               "min": null,
               "max": null,
               "is_flag": true,
-              "help": "Save even if an identical memory exists."
+              "help": "Save even if an identical memory exists, or if screening finds a likely secret."
             }
           ]
         },
@@ -370,6 +372,21 @@
               "max": null,
               "is_flag": false,
               "help": "New expiry date (YYYY-MM-DD), or 'none' to clear it."
+            },
+            {
+              "kind": "option",
+              "name": "force",
+              "opts": [
+                "--force"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": false,
+              "type": "boolean",
+              "min": null,
+              "max": null,
+              "is_flag": true,
+              "help": "Save even if screening finds a likely secret."
             }
           ]
         },

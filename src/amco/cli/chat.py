@@ -12,6 +12,7 @@ from ..summaries import DRAFT_CONFIDENCE, Draft, check_summary, summary_limit
 from ..working import WorkingMemory, utc_stamp
 from .common import console
 from .embedding import embed_after_write
+from .guard import allow_write
 
 # FTS5 indexes the category, so it must not be a word people put in questions (K12).
 SUMMARY_CATEGORY = "session"
@@ -43,6 +44,8 @@ def _remember(arg: str, working: WorkingMemory) -> None:
         console.print("Usage: /remember <text>", markup=False)
         return
     exact, similar = check_duplicates(arg)
+    if not allow_write(arg, hint="To store it anyway, use: amco memory add --force"):
+        return
     if exact:
         console.print(f"Already remembered as [bold]#{exact['id']}[/bold].")
         return
@@ -68,6 +71,8 @@ def _save_summary(
     text: str, working: WorkingMemory, *, source: str = "chat", confidence: float = 1.0
 ) -> None:
     """Save checked summary text to Long-Term Memory with this session and its period."""
+    if not allow_write(text, hint="To store it anyway, use: amco memory add --force --kind summary"):
+        return
     exact, _ = check_duplicates(text)  # near-duplicates are normal for summaries: no hint
     if exact:
         console.print(f"Already remembered as [bold]#{exact['id']}[/bold].")
