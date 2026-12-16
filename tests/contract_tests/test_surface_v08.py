@@ -23,6 +23,10 @@ SURFACE = {
         "create_proposal", "get_proposal", "list_proposals", "purge_proposals", "reject_proposal",
     ],
     "amco.storage.memories": ["NewMemory", "build_memory"],
+        "amco.evaluation": [
+        "ScreeningCase", "ScreeningSet", "ScreeningResult", "load_screening", "parse_screening",
+        "run_screening", "check_screening_gates", "render_screening",
+    ],
 }
 
 CASES = [(module, name) for module, names in SURFACE.items() for name in names]

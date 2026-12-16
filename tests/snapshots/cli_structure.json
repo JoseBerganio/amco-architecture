@@ -1399,6 +1399,72 @@
               "help": "Embedding model for --mode hybrid (default: AMCO_EMBED_MODEL)."
             }
           ]
+        },
+        {
+          "name": "screening",
+          "help": "Measure secret screening on labeled strings. Opens no database.",
+          "params": [
+            {
+              "kind": "option",
+              "name": "fixtures",
+              "opts": [
+                "--fixtures"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "path",
+              "min": null,
+              "max": null,
+              "is_flag": false,
+              "help": "Screening cases file (default: the packaged cases)."
+            },
+            {
+              "kind": "option",
+              "name": "verbose",
+              "opts": [
+                "--verbose"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": false,
+              "type": "boolean",
+              "min": null,
+              "max": null,
+              "is_flag": true,
+              "help": "List every missed secret and false positive."
+            },
+            {
+              "kind": "option",
+              "name": "min_detection",
+              "opts": [
+                "--min-detection"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "float range",
+              "min": 0.0,
+              "max": 1.0,
+              "is_flag": false,
+              "help": "Exit with code 1 if the detection rate is below this."
+            },
+            {
+              "kind": "option",
+              "name": "max_false_positive",
+              "opts": [
+                "--max-false-positive"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "float range",
+              "min": 0.0,
+              "max": 1.0,
+              "is_flag": false,
+              "help": "Exit with code 1 if the false-positive rate is above this."
+            }
+          ]
         }
       ]
     }
