@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from . import ame
-from . import ame
 from .ame import SYSTEM_PROMPT, format_memory  # noqa: F401  (public convenience re-exports)
 # Aliased: test_shims_removed requires that engine no longer exposes `context_settings`.
 from .config import context_settings as _context_settings

@@ -294,9 +294,8 @@ def memory_search(
             )
 
 
-@memory_app.command("reindex")
-@handle_schema_errors
 def _reindex_vectors() -> None:
+    """Embed memories that have no up-to-date vector. Called by `memory reindex --vectors`."""
     try:
         embedder = get_embedder()
     except ModelError as exc:
