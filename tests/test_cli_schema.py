@@ -24,6 +24,10 @@ DATABASE_COMMANDS = [
     ["memory", "search", "note"],
     ["memory", "reindex"],
     ["memory", "delete", "1", "--yes"],
+    ["memory", "propose", "a note"],
+    ["memory", "proposals"],
+    ["memory", "approve", "1"],
+    ["memory", "reject", "1"],
 ]
 
 

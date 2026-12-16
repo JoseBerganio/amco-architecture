@@ -629,6 +629,274 @@
               "help": "Maximum matches with --query."
             }
           ]
+        },
+        {
+          "name": "propose",
+          "help": "Put a candidate memory in the proposals inbox. Nothing is remembered until you approve it.",
+          "params": [
+            {
+              "kind": "argument",
+              "name": "content",
+              "opts": [
+                "content"
+              ],
+              "secondary_opts": [],
+              "required": true,
+              "default": null,
+              "type": "str",
+              "min": null,
+              "max": null,
+              "is_flag": false,
+              "help": "Text of the candidate memory."
+            },
+            {
+              "kind": "option",
+              "name": "category",
+              "opts": [
+                "--category",
+                "-c"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": "general",
+              "type": "str",
+              "min": null,
+              "max": null,
+              "is_flag": false,
+              "help": "Memory category."
+            },
+            {
+              "kind": "option",
+              "name": "memory_type",
+              "opts": [
+                "--type",
+                "-t"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "str",
+              "min": null,
+              "max": null,
+              "is_flag": false,
+              "help": "Memory type: persistent or long_term. Default: persistent for facts, long_term for summaries and records."
+            },
+            {
+              "kind": "option",
+              "name": "kind",
+              "opts": [
+                "--kind",
+                "-k"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": "fact",
+              "type": "str",
+              "min": null,
+              "max": null,
+              "is_flag": false,
+              "help": "Memory kind: fact, summary or record."
+            },
+            {
+              "kind": "option",
+              "name": "confidence",
+              "opts": [
+                "--confidence"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": 0.8,
+              "type": "float range",
+              "min": 0.0,
+              "max": 1.0,
+              "is_flag": false,
+              "help": "Confidence from 0 to 1 (1 = confirmed)."
+            },
+            {
+              "kind": "option",
+              "name": "reason",
+              "opts": [
+                "--reason"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "str",
+              "min": null,
+              "max": null,
+              "is_flag": false,
+              "help": "Why this should be remembered."
+            }
+          ]
+        },
+        {
+          "name": "proposals",
+          "help": "List the proposals inbox, or with --purge delete old decided proposals.",
+          "params": [
+            {
+              "kind": "option",
+              "name": "status",
+              "opts": [
+                "--status"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": "pending",
+              "type": "str",
+              "min": null,
+              "max": null,
+              "is_flag": false,
+              "help": "pending, approved, rejected or all."
+            },
+            {
+              "kind": "option",
+              "name": "purge",
+              "opts": [
+                "--purge"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": false,
+              "type": "boolean",
+              "min": null,
+              "max": null,
+              "is_flag": true,
+              "help": "Delete decided proposals (needs --status approved or rejected)."
+            },
+            {
+              "kind": "option",
+              "name": "older_than",
+              "opts": [
+                "--older-than"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": 30,
+              "type": "int range",
+              "min": 0,
+              "max": null,
+              "is_flag": false,
+              "help": "With --purge: only proposals decided this many days ago or more."
+            },
+            {
+              "kind": "option",
+              "name": "yes",
+              "opts": [
+                "--yes",
+                "-y"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": false,
+              "type": "boolean",
+              "min": null,
+              "max": null,
+              "is_flag": true,
+              "help": "Skip confirmation with --purge."
+            }
+          ]
+        },
+        {
+          "name": "approve",
+          "help": "Approve a pending proposal: it becomes a real memory.",
+          "params": [
+            {
+              "kind": "argument",
+              "name": "proposal_id",
+              "opts": [
+                "proposal_id"
+              ],
+              "secondary_opts": [],
+              "required": true,
+              "default": null,
+              "type": "int range",
+              "min": 1,
+              "max": null,
+              "is_flag": false,
+              "help": "Proposal ID."
+            },
+            {
+              "kind": "option",
+              "name": "content",
+              "opts": [
+                "--content"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "str",
+              "min": null,
+              "max": null,
+              "is_flag": false,
+              "help": "Edit the text before saving."
+            },
+            {
+              "kind": "option",
+              "name": "confidence",
+              "opts": [
+                "--confidence"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "float range",
+              "min": 0.0,
+              "max": 1.0,
+              "is_flag": false,
+              "help": "Confidence from 0 to 1 (1 = confirmed)."
+            },
+            {
+              "kind": "option",
+              "name": "supersedes",
+              "opts": [
+                "--supersedes"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "int range",
+              "min": 1,
+              "max": null,
+              "is_flag": false,
+              "help": "ID of an older memory this one replaces."
+            },
+            {
+              "kind": "option",
+              "name": "force",
+              "opts": [
+                "--force"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": false,
+              "type": "boolean",
+              "min": null,
+              "max": null,
+              "is_flag": true,
+              "help": "Approve even if screening finds a likely secret."
+            }
+          ]
+        },
+        {
+          "name": "reject",
+          "help": "Reject a pending proposal. The same text will not be proposed again.",
+          "params": [
+            {
+              "kind": "argument",
+              "name": "proposal_id",
+              "opts": [
+                "proposal_id"
+              ],
+              "secondary_opts": [],
+              "required": true,
+              "default": null,
+              "type": "int range",
+              "min": 1,
+              "max": null,
+              "is_flag": false,
+              "help": "Proposal ID."
+            }
+          ]
         }
       ]
     },

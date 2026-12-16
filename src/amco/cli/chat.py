@@ -7,7 +7,7 @@ from typing import Callable
 from rich.markup import escape
 
 from ..config import context_settings, model_name
-from ..storage import SchemaError, add_memory, check_duplicates
+from ..storage import SchemaError, add_memory, check_duplicates, list_proposals
 from ..summaries import DRAFT_CONFIDENCE, Draft, check_summary, summary_limit
 from ..working import WorkingMemory, utc_stamp
 from .common import console
@@ -24,6 +24,7 @@ CHAT_HELP = """Chat commands:
   /remember <text>  Save text to Persistent Memory
   /summary <text>   Save a session summary to Long-Term Memory
   /summarize        Draft a summary with the model, then approve, edit or discard it
+  /proposals        Show pending proposals (decide them with: amco memory approve / reject)
   /why              Explain how the last answer's memories were chosen
   /status           Show Working Memory, session and context usage
   /clear            Reset Working Memory (history, task and session)
@@ -168,6 +169,21 @@ def _summarize(
         console.print("Discarded. Nothing was saved.")
 
 
+PROPOSAL_PREVIEW = 3
+
+
+def _proposals() -> None:
+    pending = list_proposals("pending")
+    if not pending:
+        console.print("No pending proposals.")
+        return
+    console.print(f"{len(pending)} proposal(s) pending. Review with: amco memory proposals")
+    for item in pending[:PROPOSAL_PREVIEW]:
+        text = item["content"]
+        short = text if len(text) <= 80 else text[:77] + "..."
+        console.print(f"  #{item['id']} [{item['kind']}] {short}", markup=False, highlight=False)
+        
+
 def _handle_chat_command(
     line: str,
     working: WorkingMemory,
@@ -218,6 +234,8 @@ def _handle_chat_command(
             f"Last prompt: ~{working.last_prompt_tokens} of {limit - reserved} usable tokens"
         )
         console.print(f"Task: {working.task or '(none)'}", markup=False)
+    elif command == "/proposals":
+        _proposals()
     else:
         console.print("Unknown command. Type /help.")
 
