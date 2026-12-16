@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Build a throwaway database from a FixtureSet."""
 
 from __future__ import annotations

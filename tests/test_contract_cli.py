@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Contract: the CLI command tree changes only on purpose.
 
 The tree is compared structurally (names, order, options, defaults, help text),

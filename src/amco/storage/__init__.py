@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """AMCO storage package: SQLite connection, memory records, hygiene and search.
 
 Everything public is re-exported here, so `from amco.storage import ...` keeps working.

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Pass/fail thresholds for `amco eval run`. Pure: no files, no Rich."""
 
 from __future__ import annotations

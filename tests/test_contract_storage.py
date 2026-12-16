@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Contract: storage operations must open the same connections and run the same SQL.
 
 For each operation, the snapshot holds the number of sqlite3.connect() calls and

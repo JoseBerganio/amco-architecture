@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """The committed baseline freezes the default dataset and guards retrieval.
 
 Re-baselining is an explicit act: after a deliberate dataset or retrieval change,

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Plain data for evaluation fixtures. No I/O and no validation logic lives here."""
 
 from __future__ import annotations

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Plain data produced by an evaluation run. No logic lives here."""
 
 from __future__ import annotations

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Contract: the database schema changes only on purpose.
 
 Compares tables, columns, triggers and the FTS table (whitespace-normalized SQL)

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 import pytest
 
 from amco.evaluation import FixtureQuery, Observation, check_gates, score_query, summarize

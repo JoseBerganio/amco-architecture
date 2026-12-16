@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Save, find, load and list evaluation runs on disk.
 
 A run's name is its file name: <eval folder>/<name>.json. Any other path can be

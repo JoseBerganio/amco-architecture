@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Contract: the Ollama request and its error messages must match v0.2.0 exactly."""
 
 import httpx

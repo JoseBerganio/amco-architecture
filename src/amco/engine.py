@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Public chat entry point. The pipeline itself lives in ame.py."""
 
 from __future__ import annotations

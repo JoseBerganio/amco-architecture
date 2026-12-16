@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jose Berganio
+# SPDX-License-Identifier: MIT
+
 """Load fixture files (packaged default or a path) and fingerprint them."""
 
 from __future__ import annotations
