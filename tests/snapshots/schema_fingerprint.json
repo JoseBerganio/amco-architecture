@@ -34,7 +34,7 @@
       "table",
       "proposals",
       "proposals",
-      "CREATE TABLE proposals ( id INTEGER PRIMARY KEY AUTOINCREMENT, content TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'general', memory_type TEXT, kind TEXT NOT NULL DEFAULT 'fact', confidence REAL NOT NULL DEFAULT 0.8, status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')), source TEXT NOT NULL DEFAULT 'user', source_session TEXT, reason TEXT, flags TEXT, fingerprint TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, decided_at TEXT, memory_id INTEGER )"
+      "CREATE TABLE proposals ( id INTEGER PRIMARY KEY AUTOINCREMENT, content TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'general', memory_type TEXT, kind TEXT NOT NULL DEFAULT 'fact', confidence REAL NOT NULL DEFAULT 0.8, status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')), source TEXT NOT NULL DEFAULT 'user', source_session TEXT, reason TEXT, flags TEXT, fingerprint TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, decided_at TEXT, memory_id INTEGER , period_start TEXT, period_end TEXT)"
     ],
     [
       "trigger",
@@ -313,6 +313,20 @@
       [
         "memory_id",
         "INTEGER",
+        0,
+        null,
+        0
+      ],
+      [
+        "period_start",
+        "TEXT",
+        0,
+        null,
+        0
+      ],
+      [
+        "period_end",
+        "TEXT",
         0,
         null,
         0
