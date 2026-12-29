@@ -1,7 +1,7 @@
 # AMCO Sprint Plan: v0.6 to v1.0
 
-Status: in progress (v0.7.0 released; Sprint 14 next)
-Last updated: 2026-12-13
+Status: in progress (v0.7.0 released; Sprint 14 merged; Sprint 15 in progress)
+Last updated: 2026-12-16
 Starting point: v0.5.0 (modular release, tagged)
 Target: v1.0.0
 
@@ -103,9 +103,9 @@ The 0.5.0 contract tests pin the CLI tree, the schema and the storage SQL to v0.
 | 11 | summaries | working at run time; models for typing only (rank 2) |
 | 12a | `storage.vecmath` (rank 2, stdlib only), `storage.vectors` (rank 5), `semantic` (rank 8) | `storage`, `models`, `config` |
 | 12b | `fusion` (rank 1, pure), `retrieval` (rank 8) | `storage`, `models`, `ranking`, `config`, `fusion`. `ame` moves to 9, `evaluation` and `engine` to 10, `cli` to 11 |
-| 14 | `screening` | stdlib only |
-| 14 | `storage.proposals` | `storage.db`, `storage.memories`, `storage.hygiene` |
-| 15 | `capture` | `screening`, `storage`, `summaries` |
+| 14 | `screening` (rank 1) | stdlib only |
+| 14 | `storage.proposals` (rank 6) | `screening`, `storage.db`, `storage.memories`, `storage.hygiene`, `storage.text` |
+| 15 | `capture` (rank 8), `session_summary` (rank 8) | `screening`, `storage`, `summaries`, `working`, `config`. The model is passed in, never imported. |
 | 16 | `storage.conflicts`, `conflicts` | `storage`, `storage.text`, `ranking` |
 
 ---
@@ -537,7 +537,7 @@ Acceptance (12c): the perf numbers are recorded and the supported scale is writt
 
 ## Sprint 14: Proposals inbox and secret screening
 
-**Branch:** `sprint-14`
+**Branch:** `sprint-14-proposals-inbox`
 
 **Objective:** a safe place for candidate memories before they become real memories.
 
@@ -549,32 +549,38 @@ Acceptance (12c): the perf numbers are recorded and the supported scale is writt
 - **P4 Rejections are remembered.** A rejected proposal's fingerprint (hash of the normalized content) stops the same candidate being proposed again.
 - **P5 Provenance and confidence.** Approved proposals become memories with `source='capture'`, a link back to the proposal, and the proposal's confidence (default 0.8, editable at approval).
 - **P6 Normalization.** Proposal text is collapsed to one line and length-capped (500 characters), so captured text cannot fake prompt sections with newlines.
+- **P7 Policy by path (as built).** Inbox create: a block is not stored at all, a flag is stored with a marker. Approve: any finding needs `--force`. Direct writes (`memory add`, `memory update --content`, `/remember`, `/summary`): a block needs `--force` (chat has none), a flag only warns. This resolves the P2/P3 disagreement.
+- **P8 Caps per kind.** Fact 500 characters, summary and record 2048. Over the cap a proposal is refused, never truncated, because the AME never cuts a memory short and a flat 500 would make summary proposals impossible.
+- **P9 Link direction.** The link is `proposals.memory_id`. There is no `memories.proposal_id` column. A trigger clears the link when the memory is deleted. `memory inspect` shows `Proposal: #N` by reverse lookup.
+- **P10 One command per suite.** `amco eval screening` replaces the planned `eval run --suite`. Same for `eval capture` (S15-13) and `eval conflicts` (S16-12), because `eval run` has 16 retrieval-only flags.
+- **P11 Fixtures without scannable tokens.** Fake secrets are stored as `parts` and joined at load time, so no committed line looks like a real token.
+- **P12 Card rule.** A card number must be Luhn-valid, 13 to 19 digits, and have a real brand prefix and length. Luhn alone flags about 10% of random long numbers.
 
 ### Tasks
 
 **Setup and schema**
-- [ ] S14-01 Branch from `main`.
-- [ ] S14-02 Migration 4: `proposals(id, content, category, memory_type, kind, confidence, status, source, source_session, reason, flags, fingerprint, created_at, decided_at, memory_id)`. Status is `pending`, `approved` or `rejected` (CHECK constraint). Index on `fingerprint` and `status`.
-- [ ] S14-03 Add `'capture'` to `VALID_SOURCES`.
+- [x] S14-01 Branch from `main`.
+- [x] S14-02 Migration 4: `proposals(id, content, category, memory_type, kind, confidence, status, source, source_session, reason, flags, fingerprint, created_at, decided_at, memory_id)`. Status is `pending`, `approved` or `rejected` (CHECK constraint). Index on `fingerprint` and `status`.
+- [x] S14-03 Add `'capture'` to `VALID_SOURCES`.
 
 **Screening**
-- [ ] S14-04 Create `src/amco/screening.py` (stdlib only). `screen(text)` returns findings with `type`, `severity` (`block` or `flag`) and position, never the matched text. Patterns: AWS access key IDs, GitHub tokens, Slack tokens, `sk-` style API keys, PEM private key headers, JWTs, `user:password@` in URLs, Luhn-valid 13 to 19 digit numbers, `password`, `secret` and `token` assignments, and long high-entropy strings (Shannon entropy plus length).
-- [ ] S14-05 Document that screening is best-effort with expected false positives and misses.
-- [ ] S14-06 Make sure no message, log or exception ever includes the matched value (show only the type and a position).
+- [x] S14-04 Create `src/amco/screening.py` (stdlib only). `screen(text)` returns findings with `type`, `severity` (`block` or `flag`) and position, never the matched text. Patterns: AWS access key IDs, GitHub tokens, Slack tokens, `sk-` style API keys, PEM private key headers, JWTs, `user:password@` in URLs, Luhn-valid 13 to 19 digit numbers, `password`, `secret` and `token` assignments, and long high-entropy strings (Shannon entropy plus length).
+- [x] S14-05 Document that screening is best-effort with expected false positives and misses.
+- [x] S14-06 Make sure no message, log or exception ever includes the matched value (show only the type and a position).
 
 **Storage**
-- [ ] S14-07 Refactor `add_memory` into an internal `_insert(conn, ...)` plus the public wrapper, with no SQL change (the storage snapshot proves it). `approve_proposal` needs to insert the memory and update the proposal in one transaction.
-- [ ] S14-08 `storage/proposals.py`: `create_proposal` (normalize, screen, fingerprint, skip rejected and pending duplicates), `list_proposals(status)`, `get_proposal`, `approve_proposal(id, edits, supersedes, force)`, `reject_proposal(id)`, `purge_proposals(older_than_days, status)`. Approval re-runs screening on the final text and runs `check_duplicates`.
-- [ ] S14-09 Approval rules: an exact duplicate cannot be approved (the proposal is rejected with the reason), similar memories are listed with a `--supersedes` hint, and the memory insert and proposal update commit together or not at all.
+- [x] S14-07 Refactor `add_memory` into an internal `_insert(conn, ...)` plus the public wrapper, with no SQL change (the storage snapshot proves it). `approve_proposal` needs to insert the memory and update the proposal in one transaction.
+- [x] S14-08 `storage/proposals.py`: `create_proposal` (normalize, screen, fingerprint, skip rejected and pending duplicates), `list_proposals(status)`, `get_proposal`, `approve_proposal(id, edits, supersedes, force)`, `reject_proposal(id)`, `purge_proposals(older_than_days, status)`. Approval re-runs screening on the final text and runs `check_duplicates`.
+- [x] S14-09 Approval rules: an exact duplicate cannot be approved (the proposal is rejected with the reason), similar memories are listed with a `--supersedes` hint, and the memory insert and proposal update commit together or not at all.
 
 **CLI**
-- [ ] S14-10 `memory propose "text" [-c] [-t] [--kind] [--reason]` (manual creation, used for demos and tests), `memory proposals [--status]`, `memory approve <id> [--content TEXT] [--supersedes ID] [--force]`, `memory reject <id>`, `memory proposals --purge`.
-- [ ] S14-11 Screening on `memory add` and `/remember` (P3). Regenerate the CLI snapshot and read the diff.
-- [ ] S14-12 Chat: `/proposals` shows the pending count and the first few.
+- [x] S14-10 `memory propose "text" [-c] [-t] [--kind] [--reason]` (manual creation, used for demos and tests), `memory proposals [--status]`, `memory approve <id> [--content TEXT] [--supersedes ID] [--force]`, `memory reject <id>`, `memory proposals --purge`.
+- [x] S14-11 Screening on `memory add` and `/remember` (P3). Regenerate the CLI snapshot and read the diff.
+- [x] S14-12 Chat: `/proposals` shows the pending count and the first few.
 
 **Architecture and eval**
-- [ ] S14-13 `RANKS`: `screening`, `storage.proposals`. Update contract tests.
-- [ ] S14-14 Add a screening mini-suite to the eval fixtures: a labeled list of secret-like and benign strings, reporting detection rate and false-positive rate.
+- [x] S14-13 `RANKS`: `screening`, `storage.proposals`. Update contract tests.
+- [x] S14-14 Add a screening mini-suite to the eval fixtures: a labeled list of secret-like and benign strings, reporting detection rate and false-positive rate.
 
 ### Tests to add
 
@@ -591,13 +597,26 @@ Acceptance (12c): the perf numbers are recorded and the supported scale is writt
 4. Exact duplicates are caught at approval time, and rejected candidates stay rejected.
 5. Nothing reaches `memories` without an explicit approve.
 
+Criteria 1 to 5 were closed by Sprint 14 (merged, CI green on all four combinations; retrieval eval showed no flips between `pre-sprint-14` and `post-sprint-14`).
+
+**Delivered as built, with deviations from the task list**
+
+- S14-02: migration 4 also adds two indexes and the `proposals_on_memory_delete` trigger. `memory_type` is NULL until approval so the tier follows the kind (K8).
+- S14-04: card rule is Luhn plus brand prefix and length; password rule needs a non-numeric value of 6 or more characters; every quantifier is bounded or prefix-anchored.
+- S14-07: `add_memory` is split into `build_memory` (validation) and `_insert_memory(conn, ...)` (SQL). Storage snapshot unchanged.
+- S14-08: refusal instead of truncation; `ProposalOutcome` statuses are created, blocked, pending_duplicate, rejected_before.
+- S14-10: commands live in `cli/proposals.py`; `--purge` needs an explicit `--status approved|rejected` and confirmation.
+- S14-11: also screens `memory update --content` (new `--force` option), `/summary` and so `/summarize`.
+- S14-14: delivered as `amco eval screening` with `--min-detection` and `--max-false-positive`, gated in CI at 0.9 and 0.1.
+- Chores: duplicate `reindex` registration and duplicate `ame` import removed; MIT SPDX headers enforced by `scripts/add_spdx_headers.py` and a contract test (closes the header half of P30).
+
 **Demo:** `amco memory propose "We decided to use SQLite"`, `amco memory proposals`, `amco memory approve 1`, `amco memory search SQLite`.
 
 ---
 
 ## Sprint 15: Capture from chat, summaries of dropped turns
 
-**Branch:** `sprint-15` (suggested split: 15a rule-based capture and eval, 15b summaries, optional 15c model-assisted extraction)
+**Branch:** `sprint-15-chat-capture` (15a rule-based capture and eval, 15b session-end summaries; 15c is deferred, see C14)
 
 **Objective:** make capture happen during real use, still without silent writes.
 
@@ -609,6 +628,14 @@ Acceptance (12c): the perf numbers are recorded and the supported scale is writt
 - **C4 Summary policy.** Setting `AMCO_CAPTURE_SUMMARY` with values `ask` (default), `auto` and `off`. Non-interactive input behaves as `off`. Summaries are model-drafted at session end only, never per turn.
 - **C5 Fallback.** If the model fails, an extractive summary (first sentence of each dropped or kept user turn, length-capped) is proposed instead. If that also fails, nothing is proposed and chat still exits normally.
 - **C6 Scope.** Rolling in-prompt summaries are deferred to 1.1.
+- **C7 Category.** Captured proposals use the category `captured`. FTS5 indexes the category, so a word people put in questions (K12) would match every captured memory.
+- **C8 The automatic path drops flags too.** Capture drops candidates with a block or a flag finding. Only the manual path may store a flagged text, and only with a warning. Automatic capture must not create work that needs `--force`.
+- **C9 One cap per session.** A `CaptureTracker` counts proposals created and sentences already seen, so `/capture` followed by `/exit` never exceeds 5 and never proposes the same sentence twice.
+- **C10 Summaries are proposals, never memories.** Policy `AMCO_CAPTURE_SUMMARY`: `ask` (needs an interactive terminal, otherwise it behaves as `off`), `auto` (runs, interactive or not), `off`. Summary proposals have source `summary` (model) or `capture` (extractive).
+- **C11 Migration 5.** Adds `period_start` and `period_end` to `proposals`, so a summary proposal keeps its period through approval. The conflicts migration (S16-02) becomes migration 6.
+- **C12 What the draft covers.** The draft reads `dropped + kept` turns through a temporary Working Memory. A session that already has a summary (memory or pending proposal) is skipped. This partly closes K22 at session end.
+- **C13 Mode setting.** `AMCO_CAPTURE=auto|manual|off`. `auto`: session end plus `/capture`. `manual`: `/capture` only. `off`: nothing.
+- **C14 Model-assisted extraction (S15-14) is deferred to 1.1.** A 3B model's JSON reliability is unproven, and the rule-based numbers must first show a recall problem in real use (S18-13 trial). Reopen if rule recall in the trial is below 0.6.
 
 ### Tasks
 
@@ -617,6 +644,7 @@ Acceptance (12c): the perf numbers are recorded and the supported scale is writt
 
 **Working Memory**
 - [ ] S15-02 `WorkingMemory`: keep a bounded buffer of dropped turns (`dropped`), filled by `trim()`, reset by `clear()`. Existing return values and counters stay the same. Add tests alongside the current `test_working.py` cases.
+- [ ] S15-02a Migration 5: period_start and period_end on proposals; create_proposal accepts them and approve_proposal passes them to the memory (C11).
 
 **Rule-based extraction**
 - [ ] S15-03 `src/amco/capture.py`: `extract_candidates(turns)` returning candidates with text, kind, memory type, confidence, the rule that matched and the source turn.
@@ -629,16 +657,16 @@ Acceptance (12c): the perf numbers are recorded and the supported scale is writt
 - [ ] S15-08 Update `CHAT_HELP` and add `/capture`.
 
 **Summaries of dropped turns**
-- [ ] S15-09 `config.py`: `AMCO_CAPTURE_SUMMARY`, `AMCO_SUMMARY_MIN_TURNS` (default 6), and a cap on summary length.
+- [ ] S15-09 `config.py`: `AMCO_CAPTURE_SUMMARY`, `AMCO_SUMMARY_MIN_TURNS` (default 6), and a cap on summary length. Also AMCO_CAPTURE (C13) and AMCO_CAPTURE_MAX_PROPOSALS (default 5, C3)
 - [ ] S15-10 At session end, if the session is long enough (kept plus dropped turns) and the policy allows, draft a summary with `summaries.draft_summary` from the Sprint 11 work, using dropped turns plus the remaining history. Create an LTM proposal (`kind='summary'`, period from `started_at` to now, session id). Handle Ctrl+C during drafting as "skip".
 - [ ] S15-11 Implement the extractive fallback from C5 and test both paths.
 
 **Evaluation**
 - [ ] S15-12 Add `evaluation/fixtures/capture.json`: 10 or more sample transcripts, each user turn labeled `capture` or `ignore`, with some deliberately tricky ones (questions, requests, secrets, assistant-only facts).
-- [ ] S15-13 `eval run --suite capture`: precision, recall and F1 overall and per rule class, plus proposals per session (noise). Record the numbers and prune or lower any rule class with poor precision.
+- [ ] S15-13 `amco eval capture`: precision, recall and F1 overall and per rule class, plus proposals per session (noise). Record the numbers and prune or lower any rule class with poor precision.
 
 **Optional stretch (15c)**
-- [ ] S15-14 Model-assisted extraction behind `AMCO_CAPTURE_MODEL`: a prompt that requests a JSON list, strict parsing and validation, a hard cap, source `capture`, confidence 0.5, and the same screening and duplicate checks. A parse failure produces zero proposals, not an error. Measure it on the same transcripts and keep it only if it adds recall without hurting precision.
+- [ ] S15-14 Deferred (C14). Model-assisted extraction behind `AMCO_CAPTURE_MODEL`: a prompt that requests a JSON list, strict parsing and validation, a hard cap, source `capture`, confidence 0.5, and the same screening and duplicate checks. A parse failure produces zero proposals, not an error. Measure it on the same transcripts and keep it only if it adds recall without hurting precision.
 
 **Contracts**
 - [ ] S15-15 `RANKS`: `capture`. Regenerate the CLI snapshot if options changed. Update the public-surface tests.
@@ -686,7 +714,7 @@ Acceptance (12c): the perf numbers are recorded and the supported scale is writt
 
 **Setup and schema**
 - [ ] S16-01 Branch from `main`. Run `amco eval run --save pre-sprint-16`.
-- [ ] S16-02 Migration 5: `conflicts(id, memory_a, memory_b, kind, status, similarity, reason, detected_at, resolved_at, resolution)` with a unique pair constraint (lower ID in `memory_a`), status `open`, `resolved` or `dismissed`, and a trigger that deletes a memory's conflict rows when the memory is deleted.
+- [ ] S16-02 Migration 6: `conflicts(id, memory_a, memory_b, kind, status, similarity, reason, detected_at, resolved_at, resolution)` with a unique pair constraint (lower ID in `memory_a`), status `open`, `resolved` or `dismissed`, and a trigger that deletes a memory's conflict rows when the memory is deleted.
 - [ ] S16-03 `storage/conflicts.py`: create (ignoring an existing pair, including dismissed ones), list by status, get, resolve, dismiss.
 
 **Classification**
@@ -937,3 +965,11 @@ Acceptance (12c): the perf numbers are recorded and the supported scale is writt
 | 2026-12-13 | Depths become settings; weights tuning is declared a sensitivity analysis | Most queries return fewer candidates than the depth |
 | 2026-12-13 | The 11a regression gate is replaced by a zero-loss gate against fts-baseline-0.7 | The dataset changed on purpose |
 | 2026-12-15 | v0.7.0 released | Release criteria met: hybrid shipped as an optional mode under the ship rule; tuned results recorded |.
+| 2026-12-16 | Sprint 14 merged | Proposals inbox, secret screening, `eval screening`; CI green; 0 flips against pre-sprint-14 |
+| 2026-12-16 | One command per eval suite: `eval screening`, `eval capture`, `eval conflicts` replace `eval run --suite` | `eval run` has 16 retrieval-only flags (P53) |
+| 2026-12-16 | Proposal text caps are per kind and refuse instead of truncate | A flat 500 cap blocks summary proposals; the AME never truncates |
+| 2026-12-16 | Automatic capture drops flagged candidates as well as blocked ones | Automatic writes must not create work needing --force |
+| 2026-12-16 | Migration 5 (proposal period columns) added to Sprint 15; conflicts migration becomes 6 | A summary proposal must keep its period |
+| 2026-12-16 | `AMCO_CAPTURE=auto|manual|off` added | User control over automatic capture |
+| 2026-12-16 | S15-14 (model-assisted extraction) deferred to 1.1 | C14 |
+| 2026-12-16 | Branch names follow `sprint-#-<short title>` | User decision |
