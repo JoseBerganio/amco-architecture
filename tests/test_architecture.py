@@ -31,6 +31,7 @@ RANKS = {
     "storage.search": 6,
     "storage.proposals": 6,
     "storage": 7,  # the package __init__ (public surface)
+    "capture": 8,
     "lifecycle": 8,
     "retrieval": 8,
     "semantic": 8,
