@@ -35,6 +35,7 @@ RANKS = {
     "lifecycle": 8,
     "retrieval": 8,
     "semantic": 8,
+    "session_summary": 8,
     "ame": 9,
     "evaluation": 10,
     "engine": 10,
