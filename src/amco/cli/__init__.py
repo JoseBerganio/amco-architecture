@@ -25,7 +25,7 @@ app.command()(version)
 app.command()(init)
 
 
-@app.command()
-def chat() -> None:
+@app.command(name="chat")
+def chat_command() -> None:
     """Start a memory-enabled interactive chat with Ollama."""
     run_chat(answer, summarize)
