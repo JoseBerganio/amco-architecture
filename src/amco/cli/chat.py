@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import sys
+
 from typing import Callable
 from rich.markup import escape
 
@@ -10,9 +12,11 @@ from ..config import context_settings, model_name
 from ..storage import SchemaError, add_memory, check_duplicates, list_proposals
 from ..summaries import DRAFT_CONFIDENCE, Draft, check_summary, summary_limit
 from ..working import WorkingMemory, utc_stamp
-from .common import console
+from .common import ask as _ask, console
 from .embedding import embed_after_write
-from .guard import allow_write
+from .guard import allow_write 
+from ..capture import CaptureTracker
+from .session_end import end_session, run_capture
 
 # FTS5 indexes the category, so it must not be a word people put in questions (K12).
 SUMMARY_CATEGORY = "session"
@@ -24,20 +28,13 @@ CHAT_HELP = """Chat commands:
   /remember <text>  Save text to Persistent Memory
   /summary <text>   Save a session summary to Long-Term Memory
   /summarize        Draft a summary with the model, then approve, edit or discard it
+  /capture          Propose memories from what you said this session (review: amco memory proposals)
   /proposals        Show pending proposals (decide them with: amco memory approve / reject)
   /why              Explain how the last answer's memories were chosen
   /status           Show Working Memory, session and context usage
   /clear            Reset Working Memory (history, task and session)
   /help             Show this help
   /exit             Quit"""
-
-
-def _ask(prompt: str) -> str:
-    """Read one answer. End of input or Ctrl+C counts as no answer."""
-    try:
-        return console.input(prompt, markup=False).strip()
-    except (EOFError, KeyboardInterrupt):
-        return ""
 
 
 def _remember(arg: str, working: WorkingMemory) -> None:
@@ -182,12 +179,25 @@ def _proposals() -> None:
         text = item["content"]
         short = text if len(text) <= 80 else text[:77] + "..."
         console.print(f"  #{item['id']} [{item['kind']}] {short}", markup=False, highlight=False)
-        
+
+
+def _stdin_is_interactive() -> bool:
+    return sys.stdin.isatty()
+
+
+def _finish_session(
+    working: WorkingMemory,
+    tracker: CaptureTracker,
+    summarize_fn: Callable[[WorkingMemory], Draft] | None,
+) -> None:
+    end_session(working, tracker, summarize_fn, interactive=_stdin_is_interactive())
+            
 
 def _handle_chat_command(
     line: str,
     working: WorkingMemory,
     summarize_fn: Callable[[WorkingMemory], Draft] | None = None,
+    tracker: CaptureTracker | None = None,
 ) -> None:
     command, _, arg = line.partition(" ")
     command = command.casefold()
@@ -234,6 +244,8 @@ def _handle_chat_command(
             f"Last prompt: ~{working.last_prompt_tokens} of {limit - reserved} usable tokens"
         )
         console.print(f"Task: {working.task or '(none)'}", markup=False)
+    elif command == "/capture":
+        run_capture(working, tracker if tracker is not None else CaptureTracker())
     elif command == "/proposals":
         _proposals()
     else:
@@ -270,6 +282,7 @@ def run_chat(
 ) -> None:
     """The interactive loop. `answer_fn` and `summarize_fn` are passed in so tests can replace them."""
     working = WorkingMemory()
+    tracker = CaptureTracker()
     seen_notes: set[str] = set()
     console.print("AMCO chat — type /help for commands, /exit to quit.")
     console.print(f"Model: {model_name()}")
@@ -277,16 +290,19 @@ def run_chat(
         try:
             query = console.input("\n[bold cyan]You[/bold cyan]> ").strip()
         except (EOFError, KeyboardInterrupt):
-            console.print("\nGoodbye.")
+            console.print()
+            _finish_session(working, tracker, summarize_fn)
+            console.print("Goodbye.")
             break
         if query.casefold() in {"/exit", "/quit"}:
+            _finish_session(working, tracker, summarize_fn)
             console.print("Goodbye.")
             break
         if not query:
             continue
         if query.startswith("/"):
             try:
-                _handle_chat_command(query, working, summarize_fn)
+                _handle_chat_command(query, working, summarize_fn, tracker)
             except SchemaError as exc:
                 _report_database_error(exc)
             continue
