@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 STAMP_FORMAT = "%Y-%m-%d %H:%M:%S"  # UTC; the format storage and ranking read
+MAX_DROPPED_TURNS = 200  # newest turns kept after trim() drops them, for capture and summaries
 
 
 def estimate_tokens(text: str) -> int:
@@ -41,6 +42,7 @@ class WorkingMemory:
     last_report: object | None = None #AME diagnostics, shown by /why
     session_id: str = field(default_factory=_new_session_id)
     started_at: str = field(default_factory=utc_stamp)
+    dropped: list[Turn] = field(default_factory=list)  # turns trim() removed, oldest first
 
     @property
     def tokens(self) -> int:
@@ -61,18 +63,23 @@ class WorkingMemory:
     def trim(self, budget_tokens: int) -> int:
         """Drop the oldest whole turns until history fits the budget.
 
-        The remaining history always starts with a user turn. Returns the
-        number of turns removed.
+        The remaining history always starts with a user turn. Dropped turns are kept
+        (oldest first, bounded) in `self.dropped`. Returns the number of turns removed.
         """
         removed = 0
+        gone: list[Turn] = []
         total = self.tokens
         while self.turns and total > budget_tokens:
-            total -= estimate_tokens(self.turns.pop(0).content)
+            turn = self.turns.pop(0)
+            total -= estimate_tokens(turn.content)
+            gone.append(turn)
             removed += 1
         while self.turns and self.turns[0].role != "user":
-            self.turns.pop(0)
+            gone.append(self.turns.pop(0))
             removed += 1
         self.dropped_turns += removed
+        self.dropped.extend(gone)
+        del self.dropped[:-MAX_DROPPED_TURNS]
         return removed
 
     def clear(self) -> None:
@@ -80,6 +87,7 @@ class WorkingMemory:
         self.turns.clear()
         self.task = None
         self.dropped_turns = 0
+        self.dropped.clear()
         self.last_prompt_tokens = 0
         self.last_report = None
         self.session_id = _new_session_id()

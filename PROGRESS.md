@@ -3,7 +3,7 @@
 Record of each sprint on the road from v0.5.0 to v1.0.0: what was added, changed, fixed and tested, and what comes next.
 
 Plan: `SPRINT.md` (local). Earlier history (Sprints 1 to 9, releases 0.1 to 0.5): `DEV_PROGRESS.md` (legacy, frozen, never edited again).
-Last updated: 2026-12-13.
+Last updated: 2026-12-29.
 
 ## How to use this file
 
@@ -27,7 +27,8 @@ Last updated: 2026-12-13.
 | 0.7 | 12c | Reliability and performance | Done |
 | 0.7 | 13 | Ranking, follow-ups, classifier | Done |
 | 0.7 | Release | v0.7.0 | Done |
-| 0.8 | 14, 15 | Capture inbox and screening | Not started |
+| 0.8 | 14 | Proposals inbox and secret screening | Done |
+| 0.8 | 15 | Capture from chat, summaries of dropped turns | In progress |
 | 0.9 | 16, 17 | Conflicts and maintenance | Not started |
 | 1.0 | 18 | Release | Not started |
 
@@ -621,9 +622,9 @@ Qwen3-Embedding through Ollama; asymmetric query flag; one request per call; eve
 | P3 | Gap | The adapter could not override the model per instance, so `eval run --embed-model` was impossible. | **Fixed in 12b Step 1** (`OllamaEmbedder(model=...)`). |
 | P4 | Pushback | `AMCO_RETRIEVAL_MODE=hybrid` in 12a only enables write-time embedding, which is misleading. | **Resolved in 12b** (hybrid becomes real; documented). |
 | P5 | Problem | Vector search has no natural cutoff: without a floor, hybrid adds junk to every query, including negatives. | **Addressed in 12b** (`min_vector_score`, calibrated in Step 8). |
-| P6 | Pushback | RRF flattens `relevance` in the ranking formula (rank 1 vs. rank 10 differ ~13%), so confidence and usefulness can reorder neighbours. | **Measured in 12b** (RRF vs. weighted); Sprint 13 may re-normalize. |
-| P7 | Pushback | The query instruction text is a guess, not measured. | Open. Sprint 13 decides what to do with instruction variants; it is now recorded in run metadata |
-| P8 | Pushback | Only `content` is embedded, not `category`. | Open. Sprint 13 experiment. |
+| P6 | Pushback | RRF flattens `relevance` in the ranking formula (rank 1 vs. rank 10 differ ~13%), so confidence and usefulness can reorder neighbours. | Closed: Sprint 13 eval tune found no weight setting that passed R6 (sensitivity analysis); defaults kept. |
+| P7 | Pushback | The query instruction text is a guess, not measured. | Deferred to 1.1: the instruction is recorded in run metadata since 12c; a 22-query dev split cannot tell variants apart. |
+| P8 | Pushback | Only `content` is embedded, not `category`. | Deferred to 1.1: only content is embedded; judging category embedding needs a larger dev set. |
 | P9 | Gap | Staleness covers model name, content hash and (at query time, from 12b) dimension, but not the query instruction or a future shortened-dimension setting under the same model name. | Fixed in 12c: the dimension is part of the vector identity (model@dims) |
 | P10 | Risk | A pure-Python scan of 1024-dim vectors costs about 1 s per 10k memories. | Measured in 12c; speedups proven equal |
 | P11 | Risk | Chat model and embedder in Ollama can swap in and out of memory; no `keep_alive` control. | keep_alive pass-through added; guidance only |
@@ -896,5 +897,103 @@ Sprints 12a, 12b, 12c and 13 conclude the 0.7.0 release: semantic retrieval, mea
 | P40 | Risk | Local hybrid runs require a real model, so CI cannot catch regressions | Accepted; rerun both hybrid runs before each release |
 | P41 | Limit | 11 new queries carry little statistical weight; one query = 1.5 points | Same counting rule (max. 1 net query lost) |
 | P42 | Process | Removed `tests/test_eval_ltm_regression.py`; replaced with a stricter new-baseline gate | Recorded in change log |
-| P30 | Open | GPL headers in old source files and migration of legacy flat tests into area-specific test folders | Open; non-blocking housekeeping for 0.8 |
+| P30 | Open | GPL headers in old source files and migration of legacy flat tests into area-specific test folders | Headers fixed in Sprint 14 (MIT header script and contract test). Flat legacy tests are not migrated; rule: move a test only when you touch it for another reason. |
 | P43 | Next | Capture (Sprints 14–15) is the biggest remaining "no silent writes" risk; 0.8 must require approval for every write | Sprint 14 design starts with proposals inbox and secret screening |
+
+---
+
+## Sprint 14 — Proposals inbox and secret screening
+
+### Version and sprint
+
+- **Version:** 0.8 series
+- **Sprint:** 14
+- **Branch:** `sprint-14-proposals-inbox`
+- **Status:** Done. Merged to `main`; CI green on all four combinations. 
+- **Depends on:** v0.7.0
+
+### Goal
+
+Give candidate memories a safe place to wait, and screen text for secrets before anything is stored. By the end of this sprint a candidate can be proposed, listed, approved or rejected from the CLI; nothing reaches `memories` without an explicit approval; likely secrets are blocked or flagged without ever being printed.
+
+### Added
+
+- `src/amco/screening.py` (stdlib only, rank 1): typed block/flag findings with positions, never the matched text.
+- Migration 4 (schema version 4): `proposals` table, two indexes, and a trigger that clears `memory_id` when the memory is deleted.
+- `storage/proposals.py`: `create_proposal`, `list_proposals`, `get_proposal`, `get_proposal_for_memory`, `approve_proposal`, `reject_proposal`, `purge_proposals`.
+- `storage/memories.py`: `NewMemory`, `build_memory`, `_insert_memory`; `capture` added to `VALID_SOURCES`.
+- CLI: `memory propose | proposals | approve | reject` (`cli/proposals.py`), `memory inspect` shows `Proposal: #N`, chat `/proposals`.
+- `cli/guard.py`: screening in front of `memory add`, `memory update --content`, `/remember`, `/summary` (and so `/summarize`).
+- `amco eval screening` with `--min-detection` and `--max-false-positive`; packaged `evaluation/datasets/screening.json` (26 cases); CI step.
+- `scripts/add_spdx_headers.py` and `tests/contract_tests/test_license_headers.py`.
+
+### Changed
+
+- `add_memory` split into `build_memory` and `_insert_memory` (same SQL, same parameter order).
+- `memory add --force` also overrides a screening block; `memory update` gained `--force`.
+- Snapshots regenerated deliberately: schema fingerprint (new table, indexes, trigger, `proposals` columns), storage operations (`connect_fresh` only), CLI tree.
+- `RANKS`: `screening` 1, `storage.proposals` 6.
+- Every Python file now carries the MIT SPDX header.
+
+### Fixed
+
+- Duplicate `@memory_app.command("reindex")` on `_reindex_vectors` (it worked only because click lets the later registration win).
+- Duplicate `from . import ame` in `engine.py`.
+- `memory update --content` was an unscreened write path.
+
+### Tests
+
+New: `screening_tests/test_screening`, `storage_tests/{test_memory_build, test_migration_proposals, test_proposals}`, `cli_tests/{test_cli_screening_guard, test_cli_proposals, test_cli_eval_screening}`, `evaluation_tests/test_eval_screening`, `contract_tests/{test_surface_v08, test_license_headers}`.
+Changed: `test_architecture`, `test_contract_schema`, `test_contract_cli`, `test_ltm_storage`, `test_cli_schema`.
+
+### Results
+
+Retrieval regression check (`amco eval compare pre-sprint-14 post-sprint-14`):
+
+| Measure | pre-sprint-14 | post-sprint-14 |
+|---|---|---|
+| Candidate hits | `38/51 (74.5%)` | `38/51 (74.5%)` |
+| Selected hits | `38/51 (74.5%)` | `38/51 (74.5%)` |
+| Queries that changed status | `No query changed status` |
+
+Screening suite (`amco eval screening --verbose`):
+
+| Measure | Result |
+|---|---|
+| Detection | `12/13 (92.3%)` |
+| False positives | `1/13 (7.7%)` |
+| Missed | `known-miss-01: expected password_assignment (flag), found nothing` |
+| False positive case | `known-fp-01: flagged password_assignment:flag` |
+
+### Acceptance Criteria
+
+- [x] A proposal can be created, listed, approved and rejected from the CLI.
+- [x] Approving writes a normal memory with `source='capture'`, linked through `proposals.memory_id`.
+- [x] Likely secrets are blocked or flagged; no message ever prints the secret.
+- [x] Exact duplicates are caught at approval; rejected candidates stay rejected.
+- [x] Nothing reaches `memories` without an explicit approve.
+- [x] Tests pass without Ollama; CI green on all four combinations.
+
+### Decisions made in this sprint
+
+Policy by path (inbox create, approve, direct writes); caps per kind, refuse instead of truncate; link direction through `proposals.memory_id`; one command per eval suite; fixtures stored as `parts`; card rule with brand prefix; screening bounded against pathological input.
+
+### Problems and pushbacks found in review
+
+| ID | Type | What | Status |
+|---|---|---|---|
+| P44 | Limit | Screening is regex-based. It misses prose secrets (`known-miss-01`) and has false positives (`known-fp-01`). | Documented; patterns grow only with suite cases |
+| P45 | Risk | `--force` can store a blocked secret through `memory add`, `memory update` and `approve`. Chat has no `--force`. | Accepted |
+| P46 | Gap | Screening sits at user-facing boundaries; `add_memory` and eval fixtures are unscreened by design. | S18-05 audits every write path |
+| P47 | Debt | The summary size rule for proposals lives in the CLI layer. | Sprint 15 callers apply it; S18-04 centralizes it |
+| P48 | Trade-off | Rejected content is remembered as a hash; a low-entropy sentence could be guessed from it. Blocked secrets never get a fingerprint. | Accepted |
+| P49 | Design | The proposal-to-memory link is one-directional. Purging approved proposals loses it. | Accepted |
+| P50 | Limit | A card number followed directly by more digit groups can be missed. | Documented |
+| P51 | Process | Flat legacy tests were not migrated. | Rule: move a test only when you touch it |
+| P52 | Cost | Purging a rejected proposal makes its text proposable again. | Documented in the purge prompt |
+| P53 | Convention | One command per eval suite instead of `eval run --suite`. | Plan updated in SPRINT.md |
+| P54 | Housekeeping | P6, P7, P8 were open with no recorded decision. | Closed above |
+
+### What's Next
+
+Sprint 15: capture from chat and session-end summaries.

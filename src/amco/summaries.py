@@ -17,6 +17,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+from collections.abc import Sequence
 
 from .working import Turn, estimate_tokens
 
@@ -28,6 +29,10 @@ MAX_SUMMARY_SHARE = 2  # one summary may use at most 1/2 of the memory budget
 # A model wrote it and the user only skimmed it, so it is trusted a little less (K18).
 # Raise it for one memory with: amco memory update <id> --confidence 1
 DRAFT_CONFIDENCE = 0.8
+
+# The fallback has no model, so it is trusted less than a model draft.
+EXTRACTIVE_CONFIDENCE = 0.5
+EXTRACTIVE_PREFIX = "Recap of the user's own messages: "
 
 _DRAFT_OVERHEAD_TOKENS = 80  # the instruction line and tags around the transcript
 
@@ -44,6 +49,7 @@ DRAFT_SYSTEM_PROMPT = (
 _LABELS = {"user": "User", "assistant": "Assistant"}
 _TAG_RE = re.compile(r"</?conversation>", re.IGNORECASE)
 _PREFIX_RE = re.compile(r"^\s*summary\s*:\s*", re.IGNORECASE)
+_SENTENCE_RE = re.compile(r"(?<=[.!?])\s+|\n+")
 
 
 def summary_limit(context_limit: int, reserved_output: int, memory_cap: int) -> int:
@@ -174,3 +180,31 @@ def draft_summary(
     except ValueError as exc:
         raise ValueError(f"The model's draft was rejected: {exc}") from exc
     return Draft(cleaned, used, len(turns))
+
+
+def extractive_summary(turns: Sequence[Turn], max_tokens: int) -> str:
+    """A summary without a model: the first sentence of each user turn, earliest first.
+
+    Stops at the token budget, so it never truncates a sentence. Raises ValueError if
+    nothing usable fits.
+    """
+    room = max_tokens - estimate_tokens(EXTRACTIVE_PREFIX)
+    parts: list[str] = []
+    used = 0
+    for turn in turns:
+        if turn.role != "user":
+            continue
+        first = next((s for s in _SENTENCE_RE.split(turn.content) if s.strip()), "")
+        first = " ".join(first.split())
+        if not first:
+            continue
+        if first[-1] not in ".!?":
+            first += "."
+        cost = estimate_tokens(first) + 1
+        if used + cost > room:
+            break
+        parts.append(first)
+        used += cost
+    if not parts:
+        raise ValueError("There is nothing to summarize.")
+    return check_summary(EXTRACTIVE_PREFIX + " ".join(parts), max_tokens)

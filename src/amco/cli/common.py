@@ -57,3 +57,11 @@ def handle_schema_errors(command: Callable[..., Any]) -> Callable[..., Any]:
             raise typer.Exit(code=1) from exc
 
     return wrapper
+
+
+def ask(prompt: str) -> str:
+    """Read one answer. End of input or Ctrl+C counts as no answer."""
+    try:
+        return console.input(prompt, markup=False).strip()
+    except (EOFError, KeyboardInterrupt):
+        return ""

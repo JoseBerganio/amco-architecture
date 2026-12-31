@@ -24,6 +24,7 @@ from .memories import (
     _check_kind,
     _check_source,
     _check_type,
+    _check_period,
     _insert_memory,
     build_memory,
 )
@@ -38,6 +39,7 @@ MAX_REASON_CHARS = 200
 _FIELDS = (
     "id", "content", "category", "memory_type", "kind", "confidence", "status", "source",
     "source_session", "reason", "flags", "fingerprint", "created_at", "decided_at", "memory_id",
+    "period_start", "period_end"
 )
 _COLUMNS = ", ".join(_FIELDS)
 
@@ -101,6 +103,8 @@ def create_proposal(
     source: str = "user",
     source_session: str | None = None,
     reason: str | None = None,
+    period_start: str | None = None,
+    period_end: str | None = None,
     db_path: Path | None = None,
 ) -> ProposalOutcome:
     """Screen, normalize and store a candidate. Never writes to the memories table."""
@@ -108,6 +112,7 @@ def create_proposal(
     memory_type = _check_type(memory_type) if memory_type is not None else None
     source = _check_source(source)
     confidence = _check_confidence(confidence)
+    start, end = _check_period(period_start, period_end)
     text = normalize_proposal_text(content, kind)
     findings = tuple(screen(text))
     if has_block(findings):
@@ -129,11 +134,12 @@ def create_proposal(
             return ProposalOutcome("pending_duplicate", int(rows[0]["id"]), findings)
         cur = conn.execute(
             """INSERT INTO proposals(content, category, memory_type, kind, confidence, source,
-                                     source_session, reason, flags, fingerprint)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                     source_session, reason, flags, fingerprint,
+                                     period_start, period_end)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 text, " ".join(category.split()) or "general", memory_type, kind, confidence,
-                source, (source_session or "").strip() or None, note, flags, key,
+                source, (source_session or "").strip() or None, note, flags, key, start, end,
             ),
         )
         return ProposalOutcome("created", int(cur.lastrowid), findings)
@@ -214,6 +220,8 @@ def approve_proposal(
         kind=kind,
         source="capture",
         source_session=proposal["source_session"],
+        period_start=proposal["period_start"],
+        period_end=proposal["period_end"],
     )
     similar = () if supersedes is not None else tuple(check_duplicates(text, db_path=db_path)[1])
 

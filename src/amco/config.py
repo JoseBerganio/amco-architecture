@@ -54,6 +54,12 @@ DEEP_RETRIEVAL_DEPTH = 8
 DEFAULT_FOLLOWUP_ASSISTANT_CHARS = 0
 DEFAULT_FTS_MIN_RATIO = 0.0   # 0 = off
 DEFAULT_VECTOR_MARGIN = 0.0   # 0 = off
+DEFAULT_CAPTURE_MODE = "auto"
+VALID_CAPTURE_MODES = ("auto", "manual", "off")
+DEFAULT_CAPTURE_SUMMARY = "ask"
+VALID_CAPTURE_SUMMARY = ("ask", "auto", "off")
+DEFAULT_CAPTURE_MAX_PROPOSALS = 5
+DEFAULT_SUMMARY_MIN_TURNS = 6
 
 def model_name() -> str:
     return os.getenv("AMCO_MODEL", DEFAULT_MODEL)
@@ -255,3 +261,25 @@ def vector_margin() -> float | None:
     """Keep semantic matches within this cosine margin of the best one (None = off)."""
     value = float_env("AMCO_VECTOR_MARGIN", DEFAULT_VECTOR_MARGIN)
     return value if 0.0 < value <= 1.0 else None
+
+
+def capture_mode() -> str:
+    """'auto' (session end and /capture), 'manual' (/capture only) or 'off' (AMCO_CAPTURE)."""
+    value = os.getenv("AMCO_CAPTURE", "").strip().casefold()
+    return value if value in VALID_CAPTURE_MODES else DEFAULT_CAPTURE_MODE
+
+
+def capture_summary_policy() -> str:
+    """'ask', 'auto' or 'off' (AMCO_CAPTURE_SUMMARY): a session summary proposal at session end."""
+    value = os.getenv("AMCO_CAPTURE_SUMMARY", "").strip().casefold()
+    return value if value in VALID_CAPTURE_SUMMARY else DEFAULT_CAPTURE_SUMMARY
+
+
+def capture_max_proposals() -> int:
+    """Most proposals one chat session may create (AMCO_CAPTURE_MAX_PROPOSALS)."""
+    return int_env("AMCO_CAPTURE_MAX_PROPOSALS", DEFAULT_CAPTURE_MAX_PROPOSALS)
+
+
+def summary_min_turns() -> int:
+    """Turns (kept plus dropped) a session needs before a summary is proposed."""
+    return int_env("AMCO_SUMMARY_MIN_TURNS", DEFAULT_SUMMARY_MIN_TURNS)

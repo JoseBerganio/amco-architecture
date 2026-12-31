@@ -27,6 +27,23 @@ SURFACE = {
         "ScreeningCase", "ScreeningSet", "ScreeningResult", "load_screening", "parse_screening",
         "run_screening", "check_screening_gates", "render_screening",
     ],
+    "amco.config": [
+        "capture_mode", "capture_summary_policy", "capture_max_proposals", "summary_min_turns",
+        "VALID_CAPTURE_MODES", "VALID_CAPTURE_SUMMARY", "DEFAULT_CAPTURE_MAX_PROPOSALS",
+    ],
+    "amco.capture": [
+        "RULES", "CONFIDENCE", "CAPTURE_CATEGORY", "Candidate", "CaptureReport", "CaptureTracker",
+        "extract_candidates", "rank_candidates", "safe_candidates", "capture_session",
+    ],
+    "amco.session_summary": ["SummaryOutcome", "session_has_summary", "propose_session_summary"],
+    "amco.summaries": ["extractive_summary", "EXTRACTIVE_CONFIDENCE", "EXTRACTIVE_PREFIX"],
+    "amco.working": ["MAX_DROPPED_TURNS"],
+    "amco.evaluation": [
+        "ScreeningCase", "ScreeningSet", "ScreeningResult", "load_screening", "parse_screening",
+        "run_screening", "check_screening_gates", "render_screening",
+        "CaptureSet", "CaptureResult", "load_capture", "parse_capture", "run_capture_suite",
+        "check_capture_gates", "render_capture",
+    ],
 }
 
 CASES = [(module, name) for module, names in SURFACE.items() for name in names]

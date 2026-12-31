@@ -12,6 +12,7 @@ and does not change the schema fingerprint.
     2  the 0.6 memory-systems schema: kind, source_session, period_start, period_end
     3  the 0.7 vector schema: memory_vectors and its staleness triggers
     4  the 0.8 proposals schema: the proposals inbox, two indexes and a link trigger
+    5  the 0.8 capture schema: period_start and period_end on proposals
 
 Rules for adding a migration:
   * Append a new Migration with the next number. Never edit an old one.
@@ -171,11 +172,28 @@ def _migration_4(conn: sqlite3.Connection) -> None:
     """)
     
     
+    # --- Migration 5: proposal periods (Sprint 15) ---------------------------------
+
+_V5_COLUMNS = (
+    ("period_start", "TEXT"),
+    ("period_end", "TEXT"),
+)
+
+
+def _migration_5(conn: sqlite3.Connection) -> None:
+    """Add the period columns a summary proposal needs. Idempotent, like migration 2."""
+    existing = {row[1] for row in conn.execute("PRAGMA table_info(proposals)")}
+    for name, definition in _V5_COLUMNS:
+        if name not in existing:
+            conn.execute(f"ALTER TABLE proposals ADD COLUMN {name} {definition}")
+    
+    
 MIGRATIONS: list[Migration] = [
     Migration(1, "Bring any 0.1 to 0.5 database to the 0.5 schema", _migration_1),
     Migration(2, "Add memory kind, source session and period columns", _migration_2),
     Migration(3, "Add memory_vectors table and staleness triggers", _migration_3),
     Migration(4, "Add the proposals inbox table, indexes and link trigger", _migration_4),
+    Migration(5, "Add period columns to proposals", _migration_5),
 ]
 
 SCHEMA_VERSION = MIGRATIONS[-1].version

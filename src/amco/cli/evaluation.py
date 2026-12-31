@@ -45,6 +45,10 @@ from ..evaluation import (
     load_screening,
     render_screening,
     run_screening,
+    check_capture_gates, 
+    load_capture, 
+    render_capture, 
+    run_capture_suite,
 )
 
 from ..models import ModelError, OllamaEmbedder, get_embedder
@@ -345,6 +349,35 @@ def eval_screening(
     result = run_screening(load_screening(fixtures))
     console.print(render_screening(result, verbose=verbose))
     failures = check_screening_gates(result, min_detection, max_false_positive)
+    for message in failures:
+        err_console.print(message, markup=False, highlight=False)
+    if failures:
+        raise typer.Exit(code=1)
+    
+
+@eval_app.command("capture")
+@handle_eval_errors
+def eval_capture(
+    fixtures: Optional[Path] = typer.Option(
+        None, "--fixtures", help="Capture transcripts file (default: the packaged transcripts)."
+    ),
+    cap: Optional[int] = typer.Option(
+        None, "--cap", min=1, help="Proposals per session (default: the built-in 5)."
+    ),
+    verbose: bool = typer.Option(
+        False, "--verbose", help="List every missed turn and false positive."
+    ),
+    min_precision: Optional[float] = typer.Option(
+        None, "--min-precision", min=0.0, max=1.0, help="Exit with code 1 if precision is below this."
+    ),
+    min_recall: Optional[float] = typer.Option(
+        None, "--min-recall", min=0.0, max=1.0, help="Exit with code 1 if recall is below this."
+    ),
+) -> None:
+    """Measure rule-based capture on labeled transcripts. Opens no database and no model."""
+    result = run_capture_suite(load_capture(fixtures), cap=cap)
+    console.print(render_capture(result, verbose=verbose))
+    failures = check_capture_gates(result, min_precision, min_recall)
     for message in failures:
         err_console.print(message, markup=False, highlight=False)
     if failures:
