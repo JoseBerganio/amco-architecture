@@ -81,3 +81,14 @@ jobs:
             BIN="$RUNNER_TEMP/amco-check/bin"; EXT=""
           fi
           "$BIN/amco$EXT" eval screening --min-detection 0.9 --max-false-positive 0.1
+      - name: Capture suite (packaged transcripts, no database, no model)
+        shell: bash
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            BIN="$RUNNER_TEMP/amco-check/Scripts"; EXT=".exe"
+          else
+            BIN="$RUNNER_TEMP/amco-check/bin"; EXT=""
+          fi
+          "$BIN/amco$EXT" eval capture --min-precision 0.9 --min-recall 0.8

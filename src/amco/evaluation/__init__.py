@@ -59,6 +59,19 @@ from .results import (
     ViewScores,
     ViewSummary,
 )
+from .capture_report import render_capture
+from .capture_suite import (
+    CaptureResult,
+    CaptureSession,
+    CaptureSet,
+    CaptureTurn,
+    RuleScore,
+    TurnProblem,
+    check_capture_gates,
+    load_capture,
+    parse_capture,
+    run_capture_suite,
+)
 from .run_record import RunError, RunMeta, SavedRun
 from .runner import DEFAULT_K, run_query, run_suite, select_queries
 from .scoring import score_query
@@ -174,5 +187,16 @@ __all__ = [
     "load_screening",
     "parse_screening",
     "render_screening",
-    "run_screening"
+    "run_screening",
+    "CaptureResult", 
+    "CaptureSession", 
+    "CaptureSet", 
+    "CaptureTurn", 
+    "RuleScore", 
+    "TurnProblem", 
+    "check_capture_gates", 
+    "load_capture", 
+    "parse_capture", 
+    "render_capture", 
+    "run_capture_suite"
 ]

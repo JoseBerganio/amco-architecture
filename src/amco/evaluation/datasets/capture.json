@@ -1,0 +1,71 @@
+{
+  "name": "capture",
+  "description": "AMCO 0.8 capture transcripts: each user turn is labeled capture (with its rule) or ignore. Contains one known miss. Fake secrets are split into parts.",
+  "sessions": [
+    {"id": "s01", "turns": [
+      {"role": "user", "text": "Remember that we branch per sprint and never commit to main.", "label": "capture", "rule": "instruction"},
+      {"role": "assistant", "text": "Understood."},
+      {"role": "user", "text": "We decided to use SQLite for storage.", "label": "capture", "rule": "decision"},
+      {"role": "user", "text": "Can you explain how the context budget works?", "label": "ignore"}
+    ]},
+    {"id": "s02", "turns": [
+      {"role": "user", "text": "From now on, answer in short bullet points.", "label": "capture", "rule": "preference"},
+      {"role": "user", "text": "I prefer Typer over Click for command line tools.", "label": "capture", "rule": "preference"},
+      {"role": "user", "text": "Thanks, that helps.", "label": "ignore"}
+    ]},
+    {"id": "s03", "turns": [
+      {"role": "user", "text": "Our staging server is a small VPS in Singapore.", "label": "capture", "rule": "fact"},
+      {"role": "user", "text": "My laptop only has eight gigabytes of memory.", "label": "capture", "rule": "fact"},
+      {"role": "user", "text": "What is our staging server?", "label": "ignore"}
+    ]},
+    {"id": "s04", "turns": [
+      {"role": "user", "text": "Write the release notes for version 0.7.", "label": "ignore"},
+      {"role": "user", "text": "If we decided to use Postgres we would need a migration.", "label": "ignore"},
+      {"role": "user", "text": "Maybe we should use JWT instead.", "label": "ignore"},
+      {"role": "user", "text": "Please write a short summary of the sprint.", "label": "ignore"}
+    ]},
+    {"id": "s05", "turns": [
+      {"role": "user", "parts": ["Remember that the deploy key is ", "AKIA", "IOSFODNN7EXAMPLE", " for staging."], "label": "ignore"},
+      {"role": "user", "text": "Note that the admin password: Sup3rS3cret works on staging.", "label": "ignore"}
+    ]},
+    {"id": "s06", "turns": [
+      {"role": "user", "text": "What database do we use?", "label": "ignore"},
+      {"role": "assistant", "text": "You use SQLite. Remember that the budget is five thousand dollars. We decided to ship on Friday."},
+      {"role": "user", "text": "Okay, sounds good.", "label": "ignore"}
+    ]},
+    {"id": "s07", "turns": [
+      {"role": "user", "text": "Here is my script:\n```python\nour_value = 5\nremember that x is 3\n```\nWhy does it fail?", "label": "ignore"}
+    ]},
+    {"id": "s08", "turns": [
+      {"role": "user", "text": "We agreed to freeze the code on Thursday. Our release manager is Maria. Can you draft the announcement?", "label": "capture", "rule": "decision"}
+    ]},
+    {"id": "s09", "turns": [
+      {"role": "user", "text": "I never want long explanations unless I ask.", "label": "capture", "rule": "preference"},
+      {"role": "user", "text": "I always run the tests before pushing.", "label": "capture", "rule": "preference"},
+      {"role": "user", "text": "I like the new design.", "label": "ignore"}
+    ]},
+    {"id": "s10", "turns": [
+      {"role": "user", "text": "Let's go with Qwen for the default model.", "label": "capture", "rule": "decision"},
+      {"role": "user", "text": "We'll use pytest for all tests.", "label": "capture", "rule": "decision"},
+      {"role": "user", "text": "Let me know when the build finishes.", "label": "ignore"}
+    ]},
+    {"id": "s11", "turns": [
+      {"role": "user", "text": "Note: the team sync moved to Monday at 9am.", "label": "capture", "rule": "instruction"},
+      {"role": "user", "text": "Keep in mind that invoices go out on the first of the month.", "label": "capture", "rule": "instruction"},
+      {"role": "user", "text": "Remember to buy milk.", "label": "ignore"}
+    ]},
+    {"id": "s12", "turns": [
+      {"role": "user", "text": "We decided to use SQLite for storage.", "label": "capture", "rule": "decision"},
+      {"role": "user", "text": "we decided to use sqlite for storage", "label": "ignore"}
+    ]},
+    {"id": "s13", "turns": [
+      {"role": "user", "text": "We decided to use SQLite for storage.", "label": "capture", "rule": "decision"},
+      {"role": "user", "text": "We agreed to freeze the code on Thursday.", "label": "capture", "rule": "decision"},
+      {"role": "user", "text": "We chose Typer for the command line.", "label": "capture", "rule": "decision"},
+      {"role": "user", "text": "Let's go with Qwen for the default model.", "label": "capture", "rule": "decision"},
+      {"role": "user", "text": "We'll use pytest for all tests.", "label": "capture", "rule": "decision"},
+      {"role": "user", "text": "We are going with weekly releases.", "label": "capture", "rule": "decision"},
+      {"role": "user", "text": "We decided to keep summaries in long-term memory.", "label": "capture", "rule": "decision"}
+    ]}
+  ]
+}

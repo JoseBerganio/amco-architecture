@@ -1465,6 +1465,87 @@
               "help": "Exit with code 1 if the false-positive rate is above this."
             }
           ]
+        },
+        {
+          "name": "capture",
+          "help": "Measure rule-based capture on labeled transcripts. Opens no database and no model.",
+          "params": [
+            {
+              "kind": "option",
+              "name": "fixtures",
+              "opts": [
+                "--fixtures"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "path",
+              "min": null,
+              "max": null,
+              "is_flag": false,
+              "help": "Capture transcripts file (default: the packaged transcripts)."
+            },
+            {
+              "kind": "option",
+              "name": "cap",
+              "opts": [
+                "--cap"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "int range",
+              "min": 1,
+              "max": null,
+              "is_flag": false,
+              "help": "Proposals per session (default: the built-in 5)."
+            },
+            {
+              "kind": "option",
+              "name": "verbose",
+              "opts": [
+                "--verbose"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": false,
+              "type": "boolean",
+              "min": null,
+              "max": null,
+              "is_flag": true,
+              "help": "List every missed turn and false positive."
+            },
+            {
+              "kind": "option",
+              "name": "min_precision",
+              "opts": [
+                "--min-precision"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "float range",
+              "min": 0.0,
+              "max": 1.0,
+              "is_flag": false,
+              "help": "Exit with code 1 if precision is below this."
+            },
+            {
+              "kind": "option",
+              "name": "min_recall",
+              "opts": [
+                "--min-recall"
+              ],
+              "secondary_opts": [],
+              "required": false,
+              "default": null,
+              "type": "float range",
+              "min": 0.0,
+              "max": 1.0,
+              "is_flag": false,
+              "help": "Exit with code 1 if recall is below this."
+            }
+          ]
         }
       ]
     }
